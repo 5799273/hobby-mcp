@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+.env
+*.db
+# 내 일정, 예산, 취미가 담긴 파일
+my_profile.json
+my_profile.tmp
+.DS_Store
