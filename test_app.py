@@ -37,9 +37,9 @@ async def main():
             return (await who.api("/api/collection"))["mine"]
 
         for _ in range(3):  # 동시에 여러 번
-            first, second = await asyncio.gather(use(a, "독서", "도예"), use(b, "수영", "탐조"))
+            first, second = await asyncio.gather(use(a, "독서", "도예"), use(b, "수영", "별 보기"))
             assert first["하고_있는_취미"] == ["독서"] and first["해보고_싶은_취미"] == ["도예"], first
-            assert second["하고_있는_취미"] == ["수영"] and second["해보고_싶은_취미"] == ["탐조"], second
+            assert second["하고_있는_취미"] == ["수영"] and second["해보고_싶은_취미"] == ["별 보기"], second
         assert (await Visitor(web).api("/api/state")) == {"app": "hobby", "saved": False, "answered": False}  # 처음 온 사람
         for kind, start in (("txt", b"\xef\xbb\xbf"), ("jpg", b"\xff\xd8")):
             memo = await web.post(f"/memo.{kind}", json={"me": a.me})

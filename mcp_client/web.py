@@ -58,13 +58,10 @@ async def state(request: Request) -> Response:
 
 
 async def setup(request: Request) -> Response:
-    """챗봇과 같은 질문지, 분야별 취향 질문, 취미마다의 특징을 준다."""
+    """챗봇과 같은 질문지와 취미마다의 특징을 준다."""
     steps = [await call(request, "get_questions", step=n) for n in range(1, 6)]
-    preferences = {}
-    for row in read_csv("preferences.csv"):
-        preferences.setdefault(row["대분류"], []).append({"질문": row["질문"], "선택지": row["선택지"].split(";")})
     return JSONResponse({
-        "greeting": steps[0]["시작말"], "questions": [s["질문"] for s in steps], "preferences": preferences,
+        "greeting": steps[0]["시작말"], "questions": [s["질문"] for s in steps],
         "traits": {h["이름"]: traits(h) for h in read_csv("hobbies.csv")},
     })
 

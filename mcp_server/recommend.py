@@ -12,6 +12,7 @@ PLACES = ["집", "동네", "전용시설", "먼곳"]
 PATTERN_LEVEL = {"평일출근": "하루종일", "주6일": "주말반나절", "불규칙": "하루종일", "자유로움": "연휴"}
 # 시간대마다 할 수 있는 취미의 여유. 저녁은 요일에 따라 달라서 slot_fits에서 정한다.
 TIME_LEVEL = {"자투리": "틈틈이", "오전": "주말반나절", "오후": "주말반나절", "심야": "평일저녁", "하루종일": "하루종일"}
+WISH = "해 보고 싶다고 한 취미"  # 추천 이유에 적는 말
 # 내 정보의 항목 이름 -> hobbies.csv의 칸 이름
 STYLE = {"energy": "정적동적", "difficulty": "난이도", "popularity": "흔함"}
 
@@ -224,7 +225,10 @@ def recommend(me: dict, category: str | None = None, tastes: list[str] | None = 
 
         # 2단계. 스타일과 의견에 맞을수록 점수를 준다.
         score, reasons = 0, []
-        hit = shared(tastes or [], traits(hobby))
+        if hobby["이름"] in (tastes or []):
+            score += 10
+            reasons.append(WISH)
+        hit = shared(tastes or [], [*traits(hobby), hobby["대분류"]])
         if hit:
             score += 2 * len(hit)
             reasons.append("취향: " + ", ".join(hit))
@@ -295,7 +299,7 @@ def recommend_groups(me: dict, size: int = 3, tastes: list[str] | None = None) -
     rest = different if want == "새로운것" else close["추천"]
     easy = [h for h in rest if h["난이도"] == "쉬움" and h["시작비용_만원"] <= 3 and h["1회최소시간_분"] <= 60]
 
-    plans = []
+    plans = [("해 보고 싶다고 하신 취미", [h for h in close["추천"] if WISH in h["이유"]])]
     if names and want != "새로운것":
         plans.append(("지금 취미와 이어지는 것", similar))
     if names and want != "이어지는것":

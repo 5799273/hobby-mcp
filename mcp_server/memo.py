@@ -56,7 +56,9 @@ def write_memo(me: dict) -> str:
 
     time = [me["time_note"]] if me.get("time_note") else []
     for slot in me.get("free_slots") or []:
-        time.append(f"{'·'.join(slot['days'])} {slot['time_of_day']}, 한 번에 {slot['minutes']}분")
+        days = "·".join(slot["days"]) if len(slot["days"]) < 7 else "요일 상관없이"
+        when_ = "" if slot["time_of_day"] == "하루종일" and slot["minutes"] < 480 else " " + slot["time_of_day"]
+        time.append(days + when_ + (f", 한 번에 {slot['minutes']}분" if slot["minutes"] < 1440 else ""))
     if time:
         lines += ["", "[취미에 쓸 수 있는 시간]"] + [f"- {x}" for x in time]
 

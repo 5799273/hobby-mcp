@@ -44,7 +44,7 @@ header button{background:none;border:0;padding:6px 0;font-weight:700}
 .key:disabled{opacity:.55;cursor:default}
 .tray{height:128px;background:linear-gradient(#e2c3a5,#f6e2cc 45%,#fbeddc);box-shadow:inset 0 12px 16px -10px #8a5a3a99,inset 0 0 0 1px #dcc7b0;display:grid;place-items:center;overflow:hidden}
 .tray img{width:118px}
-.under{display:flex;justify-content:center;gap:22px;margin-top:20px}
+.under{display:flex;flex-wrap:wrap;justify-content:center;gap:22px;margin-top:20px}
 .link{background:none;border:0;padding:6px 0;text-decoration:underline;text-underline-offset:4px;color:var(--soft)}
 
 /* 투입구(질문) */
@@ -96,6 +96,45 @@ dt{color:var(--soft)}
 .one{border-top:4px solid var(--ink);margin-top:28px}
 .opts.chips{display:flex;flex-wrap:wrap;gap:8px}
 .opts.chips span{min-height:44px;padding:6px 14px;font-size:15px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* 체크 표시로 여러 개를 고르는 칸 */
+.checks b{width:20px;height:20px;border:1px solid #8b857b;flex:none;display:grid;place-items:center;background:#fff}
+.checks input:checked+span{background:var(--paper);border-color:var(--point);color:var(--ink);box-shadow:inset 0 0 0 1px var(--point)}
+.checks input:checked+span b{background:var(--point);border-color:var(--point)}
+.checks input:checked+span b::after{content:"";width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+/* 성향을 적는 크라프트 종이. 다 고르면 왼쪽 끝이 물든다. */
+.strips{display:grid;gap:12px;margin-top:16px}
+.strip{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 40px 12px 28px;background:repeating-linear-gradient(92deg,#8a6a4210 0 1px,#0000 1px 5px),linear-gradient(#e3d0b1,#dbc6a4);box-shadow:0 8px 12px -10px #4a372b99}
+.strip::before{content:"";position:absolute;inset:0 auto 0 0;width:14px;background:#c9b18b;transition:background .5s}
+.strip.done::before{background:var(--point)}
+.strip fieldset{border:0;margin:0;padding:0}
+.strip .opts.chips{gap:6px}
+.strip .opts.chips span{min-height:40px;padding:4px 11px;background:#fbf6ea;border-color:#a98f68}
+.strip .opts input:checked+span{background:var(--ink);border-color:var(--ink)}
+.slash{font-size:22px;line-height:1;color:#8a6a42;transform:rotate(8deg)}
+.strip .slash+fieldset .opts span{background:#f3e3d6;border-color:#b98a78}
+.strip .slash+fieldset .opts input:checked+span{background:var(--point);border-color:var(--point)}
+.pair{display:grid;gap:10px}
+.pair fieldset{border:0;margin:0;padding:0}
+@media(min-width:620px){.pair{grid-template-columns:1fr 310px;align-items:end}.pair .opts span{padding:8px 10px;font-size:15px}}
+.checks.four{grid-template-columns:repeat(4,1fr);gap:8px}
+.checks.four span{flex-direction:column;justify-content:center;text-align:center;gap:8px;padding:14px 4px;font-size:15px}
+.strip>button{position:absolute;right:6px;top:50%;translate:0 -50%;background:none;border:0;padding:8px;line-height:1;font-size:18px}
+.add{border:1px dashed #a98f68;background:none;padding:12px;width:100%;margin-top:12px;font-weight:700}
+.add:hover{background:#e3d0b166}
+/* 컨디션: 선 위의 한 지점을 고른다 */
+.scale{display:flex;justify-content:space-between;position:relative;padding:4px 0;max-width:420px;margin:0 auto}
+.scale::before{content:"";position:absolute;left:22px;right:22px;top:50%;border-top:1px solid #8b857b}
+.scale span{width:44px;min-height:44px;height:44px;padding:0;border:0;background:none;display:grid;place-items:center}
+.scale span::before{content:"";width:18px;height:18px;border-radius:50%;border:1px solid #6d675e;background:var(--ivory);transition:.2s}
+.scale input:checked+span{background:none}
+.scale input:checked+span::before{width:28px;height:28px;background:var(--point);border-color:var(--point)}
+.ends{display:flex;justify-content:space-between;max-width:420px;margin:0 auto;color:var(--soft);font-size:14px}
+.amount{display:flex;flex-wrap:wrap;gap:10px;align-items:center;clear:both}
+.amount input[type=number]{width:120px;padding:10px 12px;border:1px solid #8b857b;border-radius:0;background:var(--paper)}
+.amount fieldset{border:0;margin:0;padding:0}
+.opts.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;max-width:420px}
+.opts.week span{justify-content:center;padding:6px 0}
 .guess{background:var(--paper);border:1px solid var(--line);padding:14px 16px;margin-top:24px}
 .guess .key{margin-top:10px;padding:10px 20px}
 .menu{display:grid;gap:12px;margin-top:24px}
@@ -242,8 +281,52 @@ const EASY = {정적: "차분한 점", 동적: "몸을 움직이는 점", 쉬움
   맛과향: "맛과 향", 장비탐구: "장비를 알아 가는 재미", 추억기록: "추억을 남기는 일", 손으로만들기: "손으로 만드는 일", 그림디자인: "그림과 디자인", 먹을거리: "먹을거리 만들기", 실용품: "쓸모 있는 것 만들기", 자기표현: "나를 표현하는 일",
   집중휴식: "집중하며 쉬는 시간", 새지식: "새로 알아 가는 재미", 실용기술: "실용적인 기술", 생명돌보기: "생명을 돌보는 일", 문제풀기: "문제를 푸는 재미", 새로운장소: "새로운 장소", 느긋함: "느긋한 시간", 사진남기기: "사진을 남기는 일"};
 const easy = t => EASY[t] || t;
-const LIKES = ["정적", "동적", "혼자", "같이", "손으로만들기", "마음안정", "이야기", "새지식", "기술배우기", "새로운장소"];
-const DISLIKES = ["혼자", "같이", "정적", "동적", "어려움", "비용부담", "시간부담", "이동부담"];
+// 글로 적은 생각에서 뜻이 가까운 특징을 찾는다. AI가 아니라 낱말을 보고 찾는 것이라, 확실한 말만 반영된다.
+const WORDS = {혼자: /혼자|홀로|나만의/, 같이: /같이|함께|여럿|친구|사람들|모임/, 정적: /조용|차분|고요|잔잔|가만히/, 동적: /움직|활동적|활발|땀|뛰어|뛰는|신나/, 쉬움: /쉽게|쉬워|쉬운|간단/, 어려움: /어렵|어려[운워]/,
+  손으로만들기: /만들|만드|손으로|완성/, 마음안정: /편안|편해|안정|힐링|위로|스트레스|마음이 가라/, 집중휴식: /집중|몰입|빠져드|빠져들/, 이야기: /이야기|스토리|줄거리/, 새지식: /배우|배울|알아가|알아 가|알게|지식/, 기술배우기: /기술|실력/,
+  음악: /음악|노래|연주/, 기록향상: /기록이|성취|성장/, 체력: /체력|건강/, 꾸미기: /꾸미|꾸밀/, 자기표현: /표현/, 새로운장소: /새로운 (곳|장소)|여행/, 자연: /자연|풍경|숲|바다/, 맛과향: /맛있|맛이|향기|향이/, 깊은대화: /대화/, 실용품: /쓸모|실용/, 스릴: /스릴|짜릿/, 글쓰기: /글쓰|글을 쓰|기록하/, 그림디자인: /그림|디자인/,
+  비용부담: /비싸|비싼|비용|돈이|재료비/, 시간부담: /오래 걸|시간이 (많이|너무|없)/, 이동부담: /멀어|멀리|이동이/};
+const NEGATIVE = /싫|아쉬|아쉽|심심|외로|외롭|지루|부담|비싸|비싼|귀찮|불편|별로|질려|질리|무서|무섭|아파|아프|지치|지쳐|피곤|힘들|힘든|어렵|어려[운워]|안 맞|돈이 (많이|너무)|오래 걸|멀어|시간이 (많이|너무|없)|못 해|못해/;
+const BURDEN = ["비용부담", "시간부담", "이동부담"];
+function clauses(t) {   // 생각이 바뀌는 곳에서 끊고, "심심하지 않아"처럼 뒤집힌 말을 바로잡는다
+  return (t || "").replace(/(심심|지루|불편|피곤|부담스럽|외롭|힘들|어렵|비싸)(하)?지\s*(도\s*)?않\S*|(안|덜)\s(심심|지루|불편|피곤|부담|외로|힘들|어려|비싸)\S*/g, "좋아").replace(/(좋|좋아하|재미있|재밌)지\s*(는\s*)?않\S*|안 좋\S*|재미없\S*/g, "싫어")
+    .replace(/(어렵|힘들)지만/g, "").split(/[.!?\n,]|지만|고\s(?!싶)|[는은한인운]데\s|다만|그런데|근데|반면/).map(s => s.trim()).filter(Boolean);
+}
+function read(t) {
+  const known = new Set(Object.values(setup.traits).flat()), liked = new Set(), disliked = new Set();
+  for (const c of clauses(t)) {
+    const no = NEGATIVE.test(c);
+    for (const [trait, words] of Object.entries(WORDS)) if (known.has(trait) && words.test(c) && (no || !BURDEN.includes(trait))) (no ? disliked : liked).add(trait);
+  }
+  const both = [...liked].filter(x => disliked.has(x));
+  return {liked: [...liked].filter(x => !both.includes(x)), disliked: [...disliked].filter(x => !both.includes(x))};
+}
+// 해 보고 싶다고 적은 글에서 취미 이름을 찾는다
+const OTHER = {달리기: /러닝|조깅/, 헬스: /웨이트/, 독서: /책/, "사진 출사": /사진/, "별 보기": /별자리|천체/, "커피 내리기": /커피|카페/, "차 마시기": /다도|홍차|녹차/, "식물 키우기": /식물|화분|가드닝|꽃/, 드로잉: /그림/, "뜨개질·자수": /코바늘|뜨개|대바늘/, 도예: /도자기|물레/, 베이킹: /빵|쿠키|케이크/, "악기 연주": /악기|피아노|기타를|통기타|드럼|바이올린|우쿨렐레/, "외국어 공부": /외국어|영어|일본어|중국어|스페인어|프랑스어/, "글쓰기·일기": /글쓰|일기|에세이/, "다이어리 꾸미기": /다이어리|다꾸/, "당일치기 여행": /여행/, "영상 만들기": /영상|브이로그/, "코딩 취미 프로젝트": /코딩|프로그래밍/, "물고기 키우기": /물고기|어항/, "당구": /당구/, "풋살·축구": /축구|풋살/, "스노보드·스키": /스키|스노보드|보드 타/, "보드게임": /보드\s?게임/, "키보드 꾸미기": /키보드|키캡/, "향수·향 탐구": /향수/, "가죽·목공예": /가죽|목공/, "유도·주짓수": /유도|주짓수/, "요가·필라테스": /요가|필라테스/, "복싱·킥복싱": /복싱|권투/, "체스·바둑": /체스|바둑/, "영화·드라마 감상": /영화|드라마/, "공연·콘서트 관람": /콘서트|공연|뮤지컬/, "전시 관람": /전시|미술관/};
+const FIELDS = {운동: /운동|스포츠/, 게임: /게임/, 창작: /만들|만드|창작/, 감상: /감상/, "야외·여행": /야외|나들이/};
+function wishes(t) {
+  const good = clauses(t).filter(c => !NEGATIVE.test(c)).join(" / ");
+  const names = Object.keys(setup.traits).filter(n => good.includes(n) || OTHER[n]?.test(good));
+  return [...names, ...Object.keys(FIELDS).filter(f => FIELDS[f].test(good)), ...read(good).liked];
+}
+// 시간을 적은 글에서 요일과 시간대를 찾는다. 안 된다고 한 때는 뺀다.
+function read_time(t) {
+  const found = [];
+  let days = [];
+  for (const c of (t || "").split(/[.!?\n,]|지만|고\s(?!싶)|이나\s|또는|[는은한인운]데\s/)) {
+    if (/싫|안 돼|안 되|안돼|없|못|어려|힘들|빼고|제외|피하|바빠|바쁘/.test(c)) continue;
+    const here = new Set();
+    if (/평일/.test(c)) [..."월화수목금"].forEach(d => here.add(d));
+    if (/주말/.test(c)) [..."토일"].forEach(d => here.add(d));
+    if (/매일/.test(c)) [..."월화수목금토일"].forEach(d => here.add(d));
+    for (const m of c.matchAll(/(?<![가-힣])[월화수목금토일](?:\s*[·/~]?\s*[월화수목금토일])*(?=요일|\s|은|에|$)/g)) [...m[0]].filter(d => "월화수목금토일".includes(d)).forEach(d => here.add(d));
+    if (here.size) days = [...here];
+    const times = [["자투리", /틈틈이|자투리|짬/], ["오전", /아침|오전/], ["오후", /오후|점심|낮/], ["저녁", /저녁|퇴근|밤/], ["심야", /심야|새벽|자기 전/]].filter(([, w]) => w.test(c)).map(x => x[0]);
+    for (const time of times) found.push({days, time_of_day: time});
+    if (!times.length && here.size) found.push({days, time_of_day: ""});
+  }
+  return found;
+}
 // 받침에 맞는 조사를 붙인다. 예: 독서를, 산책을
 function josa(word, closed, open) {
   const code = word.charCodeAt(word.length - 1) - 0xAC00;
@@ -274,6 +357,7 @@ async function home() {
   }
   const left = () => stock().filter(h => !sold.has(h["번호"]));
   const display = el("p", {className: "display", role: "status"}, chosen ? `취향에 맞는 취미 ${left().length}개가 남아 있어요. 잘 맞는 것부터 나와요.` : "버튼을 누르면 취미가 나와요.");
+  const missed = (extra.wishes || []).filter(w => w["방금"]).map(w => `${josa(w["이름"], "은", "는")} 해 보고 싶다고 하셨는데 지금 조건에는 걸려요. (${w["조건"]})`).join("\n");
   const tray = el("div", {className: "tray"});
   const pull = button("취미 뽑기", vend, "key go");
 
@@ -313,66 +397,129 @@ async function home() {
     el("div", {}, el("div", {className: "machine"}, glass,
       el("div", {className: "panel"}, el("div", {className: "mark latin", ariaHidden: "true"}, el("span", {}, "INDEX : HOBBY")), el("div", {}, display, el("div", {className: "keys"}, button(chosen ? "취향 다시 담기" : "취향 담기", start), pull))), tray),
       el("div", {className: "under"},
+        missed ? el("p", {className: "note", style: "flex-basis:100%;white-space:pre-line"}, missed) : null,
         chosen ? button("추천 목록 보기", async () => list(), "link") : null,
         chosen ? button("조건 없이 뽑기", async () => { await refill(); await home(); }, "link") : null))));
 }
 
 /* ---- 취향 담기 ---- */
 let setup = null, form = null, base = {};   // 질문지, 화면에 고른 답, 전에 저장된 답
-let asked = new Set(), letter = 0;          // 한 번 더 물어본 단계, 버튼 줄 이름(A, B, C)
+let asked = new Set();   // 한 번 더 물어본 단계
 const text = v => (v || "").trim();
-const TIMES = ["자투리", "오전", "오후", "저녁", "심야", "하루종일"];
-const MINUTES = [["30분", 30], ["1시간", 60], ["2시간", 120], ["3시간", 180], ["4시간", 240], ["8시간 이상", 480]];
-const CATEGORIES = ["운동", "감상", "사교", "수집·쇼핑", "게임", "창작", "배움·휴식", "야외·여행"];
-const MOODS = {지침: ["정적", "마음안정", "느긋함", "집중휴식"], 심심: ["새로운장소", "함께활동", "새지식", "손맛", "기술배우기"], 복잡: ["마음안정", "집중휴식", "혼자몰입", "손으로만들기"], 들뜸: ["동적", "스릴", "리듬", "체력", "현장감"]};
-
+const WEEK = [..."월화수목금토일"], TIMES = ["오전", "오후", "저녁", "심야", "자투리"];
+// 컨디션 1(지쳐 있어요)~5(활기차요)에 어울리는 특징. 3은 어느 쪽으로도 기울지 않는다.
+const CONDITION = {1: ["정적", "마음안정", "느긋함", "집중휴식"], 2: ["마음안정", "느긋함"], 4: ["동적", "체력"], 5: ["동적", "체력", "스릴", "리듬", "현장감"]};
 // 저장된 답을 화면의 답으로 바꾼다
 function open_form(me) {
   base = me;
   asked = new Set();
-  const who = when => me.cases?.find(c => c.when === when)?.company;
-  form = {hobbies: (me.hobbies || []).slice(0, 2).map(h => ({...h, state: h.feeling === "별로" ? "별로" : h.doing === true ? "하는중" : h.doing === false ? "예전" : undefined})),
-    direction: me.direction, certificate: me.certificate, energy: me.energy, calm: who("정적일때"), active: who("동적일때"), difficulty: me.difficulty,
-    note: me.time_note, slots: (me.free_slots || []).map(s => ({...s})), irregular: me.life_pattern === "불규칙", comfortable: me.monthly_budget_comfortable, max: me.monthly_budget_max,
-    starting: me.starting_budget_max, place: me.place_range, leave: me.can_take_long_leave, indoor: me.indoor, popularity: me.popularity, tastes: []};
+  const slots = me.free_slots || [], minutes = Math.max(0, ...slots.map(s => s.minutes));
+  const either = (value, a, b) => value === "상관없음" ? [a, b] : value ? [value] : [];
+  form = {hobbies: (me.hobbies || []).slice(0, 3).map(h => ({name: h.name, comment: h.comment, state: h.doing === true ? "하는중" : h.doing === false ? "예전" : undefined})),
+    direction: me.direction, certificate: me.certificate, difficulty: either(me.difficulty, "쉬움", "어려움"),
+    strips: ["정적", "동적"].flatMap(kind => {
+      const company = me.cases?.find(c => c.when === kind + "일때")?.company;
+      return company || [kind, "상관없음"].includes(me.energy) ? [{kind, company: company || "상관없음"}] : [];
+    }),
+    note: me.time_note, days: WEEK.filter(d => slots.some(s => s.days.length < 7 && s.days.includes(d))), times: TIMES.filter(t => slots.some(s => s.time_of_day === t)),
+    amount: minutes && minutes < 1440 ? String(minutes % 60 ? minutes : minutes / 60) : "", unit: minutes % 60 ? "분" : "시간",
+    comfortable: me.monthly_budget_comfortable, max: me.monthly_budget_max, starting: me.starting_budget_max, place: me.place_range, leave: me.can_take_long_leave,
+    indoor: either(me.indoor, "실내", "실외"), popularity: either(me.popularity, "흔함", "드묾")};
   if (!form.hobbies.length) form.hobbies.push({});
-  if (!form.slots.length) form.slots.push({days: []});
+  if (!form.strips.length) form.strips.push({});
+  form.time_before = time_key();
+}
+const time_key = () => JSON.stringify([text(form.note), form.days, form.times, form.amount, form.unit]);
+function minutes_said() {
+  const n = parseFloat(form.amount);
+  return n > 0 ? Math.min(1440, Math.max(1, Math.round(form.unit === "시간" ? n * 60 : n))) : undefined;
+}
+// 고른 요일과 시간대, 적은 시간을 계산에 쓰는 모양으로 바꾼다. 고르지 않았으면 글에서 찾고, 말하지 않은 것은 막지 않는다.
+function free_slots() {
+  if (form.time_before === time_key()) return base.free_slots || [];   // 시간을 고치지 않았으면 전에 저장한 그대로
+  const minutes = minutes_said();
+  const said = read_time(form.note), days = form.days.length ? form.days : WEEK.filter(d => said.some(s => s.days.includes(d)));
+  let slots = form.days.length || form.times.length ? (form.times.length ? form.times : [""]).map(time_of_day => ({days, time_of_day})) : said;
+  if (!slots.length && minutes) slots = [{days: [], time_of_day: ""}];
+  return slots.map(s => ({days: s.days.length ? s.days : WEEK, time_of_day: !s.time_of_day || minutes >= 300 ? "하루종일" : s.time_of_day, minutes: minutes || 1440}));
+}
+// 적은 글에서 읽은 좋은 점과 아쉬운 점. 글을 고치지 않았으면 전에 저장한 것을 쓴다.
+function opinions(h) {
+  const old = base.hobbies?.find(x => x.name === text(h.name));
+  if (old && text(old.comment) === text(h.comment)) return {liked: old.liked || [], disliked: old.disliked || []};
+  return read(h.comment);
+}
+// 별로였던 취미인가. 적은 글에 아쉬운 점만 있으면 그렇게 본다. 돈, 시간, 거리 때문이면 취미가 안 맞는 것은 아니다.
+function sour(h) {
+  const old = base.hobbies?.find(x => x.name === text(h.name)), o = opinions(h);
+  if (old && text(old.comment) === text(h.comment)) return old.feeling === "별로";
+  return o.disliked.some(t => !BURDEN.includes(t)) && !o.liked.length && h.state !== "하는중";
 }
 // 화면의 답을 저장할 모양으로 바꾼다. 화면에 없는 예전 답(평일·주말마다 다른 선호 등)은 지우지 않는다.
 function profile() {
   const p = {...base}, f = form;
   const put = (key, value) => { if (value === undefined || value === "") delete p[key]; else p[key] = value; };
+  const either = values => values.length > 1 ? "상관없음" : values[0];
   const hobbies = f.hobbies.filter(h => text(h.name)).map(h => {
-    const one = {name: text(h.name), feeling: h.state === "별로" ? "별로" : "좋음", liked: h.liked || [], disliked: h.disliked || []};
+    const one = {name: text(h.name), feeling: sour(h) ? "별로" : "좋음", ...opinions(h)};
     if (h.state) one.doing = h.state === "하는중";
     if (text(h.comment)) one.comment = text(h.comment);
     return one;
   });
-  p.hobbies = [...hobbies, ...(base.hobbies || []).slice(2).filter(h => !hobbies.some(x => x.name === h.name))];
-  p.cases = [...(base.cases || []).filter(c => !["정적일때", "동적일때"].includes(c.when)),
-    ...[["정적일때", f.calm], ["동적일때", f.active]].filter(([, who]) => who && who !== "상관없음").map(([when, company]) => ({when, company}))];
-  p.free_slots = f.slots.filter(whole).map(s => ({days: s.days, time_of_day: s.time_of_day, minutes: s.minutes}));
-  put("direction", f.direction); put("certificate", f.certificate); put("energy", f.energy); put("difficulty", f.difficulty);
-  put("time_note", text(f.note)); put("life_pattern", f.irregular ? "불규칙" : base.life_pattern === "불규칙" ? undefined : base.life_pattern);
+  p.hobbies = [...hobbies, ...(base.hobbies || []).slice(3).filter(h => !hobbies.some(x => x.name === h.name))];
+  // 같은 종류의 종이에 혼자와 여럿이를 모두 적었으면 둘 다 좋다는 뜻이다
+  const kinds = ["정적", "동적"].filter(k => f.strips.some(s => s.kind === k));
+  p.cases = (base.cases || []).filter(c => !["정적일때", "동적일때"].includes(c.when));
+  for (const kind of kinds) {
+    const who = new Set(f.strips.filter(s => s.kind === kind).map(s => s.company || "상관없음"));
+    if (who.size === 1 && !who.has("상관없음")) p.cases.push({when: kind + "일때", company: [...who][0]});
+  }
+  p.free_slots = free_slots();
+  put("direction", f.direction); put("certificate", f.certificate); put("energy", either(kinds)); put("difficulty", either(f.difficulty));
+  put("time_note", text(f.note)); put("life_pattern", /불규칙|들쭉날쭉|교대|매번 달/.test(f.note || "") ? "불규칙" : base.life_pattern === "불규칙" ? undefined : base.life_pattern);
   put("monthly_budget_comfortable", f.comfortable); put("monthly_budget_max", f.max); put("starting_budget_max", f.starting);
-  put("place_range", f.place); put("can_take_long_leave", f.leave); put("indoor", f.indoor); put("popularity", f.popularity);
+  put("place_range", f.place); put("can_take_long_leave", f.leave); put("indoor", either(f.indoor)); put("popularity", either(f.popularity));
   return p;
 }
-const whole = s => s.days.length && s.time_of_day && s.minutes;
 
 // 고르는 버튼. 고른 것을 다시 누르면 취소된다. many면 여러 개를 고른다.
-function pick(question, choices, value, change, {many = false, chips = false} = {}) {
-  const row = chips ? "" : String.fromCharCode(65 + letter++), box = el("div", {className: "opts" + (chips ? " chips" : "")});
-  const inputs = choices.map(([label, v], i) => {
+// look은 모양. 비우면 번호가 붙은 버튼, chips는 작은 버튼, checks는 체크 표시, scale은 선 위의 점.
+function pick(question, choices, value, change, {many = false, look = ""} = {}) {
+  const box = el("div", {className: "opts " + look});
+  const inputs = choices.map(([label, v]) => {
     const input = el("input", {type: "checkbox", checked: many ? (value || []).includes(v) : value === v});
     input.onchange = () => {
       if (!many) inputs.forEach(x => { if (x !== input) x.checked = false; });
       change(many ? choices.filter((_, n) => inputs[n].checked).map(c => c[1]) : input.checked ? v : undefined);
     };
-    box.append(el("label", {}, input, el("span", {}, chips ? null : el("b", {className: "latin", ariaHidden: "true"}, row + (i + 1)), label)));
+    const mark = look === "chips" || look === "scale" ? null : el("b", {className: "latin", ariaHidden: "true"});
+    box.append(el("label", {}, input, el("span", {}, mark, look === "scale" ? el("i", {className: "sr"}, label) : label)));
     return input;
   });
   return el("fieldset", {}, el("legend", {}, question), box);
+}
+// 취미 이름 옆에서 지금 하는지 예전에 했는지 함께 고른다
+function now(h) {
+  const p = pick("언제 했나요", [["지금 하고 있어요", "하는중"], ["예전에 했어요", "예전"]], h.state, v => h.state = v);
+  p.firstChild.className = "sr";
+  return p;
+}
+// 크라프트 종이 한 장: 정적/동적을 고르고, 누구와 할지 고른다
+function strip(s, redraw) {
+  const paper = el("div", {className: "strip"}), paint = () => paper.classList.toggle("done", !!(s.kind && s.company));
+  const part = (name, choices, key) => {
+    const p = pick(name, choices, s[key], v => { s[key] = v; paint(); }, {look: "chips"});
+    p.firstChild.className = "sr";
+    return p;
+  };
+  paper.append(part("정적인 것과 동적인 것 중", [["정적인 것", "정적"], ["동적인 것", "동적"]], "kind"), el("span", {className: "slash", ariaHidden: "true"}, "/"), part("누구와", [["혼자", "혼자"], ["여럿이", "같이"], ["상관없음", "상관없음"]], "company"));
+  if (form.strips.length > 1) {
+    const out = el("button", {type: "button", ariaLabel: "이 종이 빼기"}, "×");
+    out.onclick = () => { form.strips.splice(form.strips.indexOf(s), 1); redraw(); };
+    paper.append(out);
+  }
+  paint();
+  return paper;
 }
 // 질문지(profile_questions.csv)의 문구와 선택지를 그대로 쓴다. values는 선택지 차례대로 저장할 값이다.
 function csv(step, n, key, values) {
@@ -386,46 +533,39 @@ function field(question, holder, key, placeholder, {long = false, list: names = 
   if (change) input.onchange = change;
   return el("label", {className: "field"}, question, input);
 }
-// 좋은 점과 아쉬운 점을 고르는 버튼. 적은 취미의 특징을 먼저 보여 준다.
-function opinion(h) {
-  const own = setup.traits[text(h.name)] || [], words = (many, first) => [...new Set([...first, ...many])].map(t => [easy(t), t]);
-  return [pick("어떤 점이 좋은가요?", words([...LIKES, ...(h.liked || [])], own.filter(t => !t.endsWith("부담"))), h.liked, v => h.liked = v, {many: true, chips: true}),
-    pick("아쉬운 점은 무엇인가요?", words([...DISLIKES, ...(h.disliked || [])], []), h.disliked, v => h.disliked = v, {many: true, chips: true})];
-}
-
 const STEPS = [
   {title: "어떤 취미를 좋아하세요?", lead: () => setup.greeting.split("\n\n")[0], body: redraw => {
     const q = setup.questions[0], parts = [el("datalist", {id: "names"}, ...Object.keys(setup.traits).map(value => el("option", {value})))];
     form.hobbies.forEach((h, i) => parts.push(el("section", {className: "one"},
-      field(i ? "두 번째 취미" : q[0]["질문"], h, "name", "예: 독서", {list: "names", change: redraw}),
-      pick("지금은 어떠세요?", [["지금 하고 있어요", "하는중"], ["예전에 했고 좋았어요", "예전"], ["해 봤는데 별로였어요", "별로"]], h.state, v => h.state = v),
-      field(i ? "왜 그렇게 느끼셨나요?" : q[1]["질문"], h, "comment", "예: 조용히 이야기에 빠져드는 순간이 좋은데, 혼자라 가끔 심심해요.", {long: true}),
-      el("p", {className: "note"}, "글은 메모지에 그대로 남고, 추천에는 아래에서 고른 점이 반영돼요."), ...opinion(h))));
-    if (form.hobbies.length < 2) parts.push(button("취미 하나 더 적기", async () => { form.hobbies.push({}); redraw(); }, "link"));
+      el("div", {className: "pair"}, field(i ? ["두 번째 취미", "세 번째 취미"][i - 1] : q[0]["질문"], h, "name", "예: 독서", {list: "names"}), now(h)),
+      field(q[1]["질문"], h, "comment", "예: 조용히 이야기에 빠져드는 순간이 좋은데, 혼자라 가끔 심심해요.", {long: true}))));
+    if (form.hobbies.length < 3) parts.push(button("취미 추가하기 +1", async () => { form.hobbies.push({}); redraw(); }, "add"));
     parts.push(csv(1, 2, "direction", ["이어지는것", "새로운것", "둘다"]), csv(1, 3, "certificate", ["자격증만", "상관없음"]));
     return parts;
   }, check: () => {
-    const h = form.hobbies.find(h => text(h.comment) && !(h.liked?.length || h.disliked?.length));
-    if (h) return "적어 주신 이유와 가까운 것을 위에서 하나만 골라 주시겠어요? 그래야 추천에 반영할 수 있어요.";
     const short = form.hobbies.find(h => text(h.name) && text(h.comment) && text(h.comment).length < 8);
     if (short) return `'${text(short.comment)}'라고 하셨네요. 어떤 순간에 그런지 조금만 더 들려주시겠어요?`;
   }},
   {title: "어떤 분위기로 드릴까요?", lead: () => {
     const h = form.hobbies.find(h => text(h.name));
-    return h ? (h.state === "별로" ? `${josa(text(h.name), "은", "는")} 아쉬우셨군요. 그 점은 피해서 골라 볼게요.` : `${josa(text(h.name), "을", "를")} 좋아하시는군요. 들려주셔서 고맙습니다.`) : "괜찮아요. 지금부터 천천히 찾아보면 돼요.";
-  }, body: redraw => [guess(redraw), csv(2, 0, "energy", ["정적", "동적", "상관없음"]), csv(2, 1, "calm", ["혼자", "같이", "상관없음"]), csv(2, 2, "active", ["혼자", "같이", "상관없음"]), csv(2, 3, "difficulty", ["쉬움", "어려움", "상관없음"])]},
-  {title: "당신의 여유 시간 중 얼마만큼을 새로운 취미로 채우고 싶으신가요?", lead: () => ({정적: "차분한 시간이 끌리시는군요.", 동적: "몸을 움직이는 쪽이 끌리시는군요."}[form.energy] || "좋아요, 폭넓게 찾아볼게요."), body: redraw => {
-    const parts = [field(setup.questions[2][0]["질문"], form, "note", "편하게 적어 주세요.", {long: true}), el("p", {className: "note"}, "글은 참고할 점으로 남겨 두고, 계산에는 아래에서 고른 시간을 써요.")];
-    form.slots.forEach((s, i) => parts.push(el("section", {className: "one"},
-      pick(i ? "또 다른 요일" : "가능한 요일 (여러 개 가능)", [..."월화수목금토일"].map(d => [d, d]), s.days, v => s.days = v, {many: true, chips: true}),
-      pick("시간대", TIMES.map(t => [{자투리: "틈틈이", 하루종일: "하루 종일"}[t] || t, t]), s.time_of_day, v => s.time_of_day = v),
-      pick("한 번에 쓸 수 있는 시간", MINUTES, s.minutes, v => s.minutes = v))));
-    if (form.slots.length < 4) parts.push(button("다른 시간 더 넣기", async () => { form.slots.push({days: []}); redraw(); }, "link"));
-    parts.push(pick("시간이 매번 달라지나요?", [["네, 불규칙해요", true]], form.irregular || undefined, v => form.irregular = !!v));
-    return parts;
-  }, check: () => {
-    const some = form.slots.some(s => !whole(s) && (s.days.length || s.time_of_day || s.minutes));
-    if (some || (text(form.note) && !form.slots.some(whole))) return "요일, 시간대, 한 번에 쓸 수 있는 시간을 모두 골라 주시겠어요? 하나라도 비면 시간에 맞춰 고르기 어려워요.";
+    return h ? (sour(h) ? `${josa(text(h.name), "은", "는")} 아쉬우셨군요. 그 점은 피해서 골라 볼게요.` : `${josa(text(h.name), "을", "를")} 좋아하시는군요. 들려주셔서 고맙습니다.`) : "괜찮아요. 지금부터 천천히 찾아보면 돼요.";
+  }, body: redraw => [guess(redraw),
+    el("p", {className: "field"}, "원하는 취미를 종이에 적듯 골라 주세요."), el("p", {className: "note"}, "정적인 것은 여럿이, 동적인 것은 혼자처럼 서로 달라도 괜찮아요."),
+    el("div", {className: "strips"}, ...form.strips.map(s => strip(s, redraw))),
+    form.strips.length < 4 ? button("종이 추가하기 +1", async () => { form.strips.push({}); redraw(); }, "add") : null,
+    pick("쉽게 배울 수 있는 것과 오래 배워야 하는 것 중에 선호하는 것이 있나요? (중복 선택 가능)", [["쉽게 배울 수 있는 것", "쉬움"], ["오래 배워야 하는 것", "어려움"]], form.difficulty, v => form.difficulty = v, {many: true, look: "checks"})],
+  check: () => form.strips.some(s => s.company && !s.kind) ? "종이에 정적인 것과 동적인 것 중 하나도 골라 주시겠어요?" : ""},
+  {title: "당신의 여유 시간 중 얼마만큼을 새로운 취미로 채우고 싶으신가요?", body: () => {
+    const amount = el("input", {type: "number", min: "0", step: "any", inputMode: "decimal", placeholder: "예: 1", value: form.amount, ariaLabel: "한 번에 쓰고 싶은 시간"});
+    amount.oninput = () => form.amount = amount.value;
+    const unit = pick("단위", [["분", "분"], ["시간", "시간"]], form.unit, v => form.unit = v || "분", {look: "chips"});
+    unit.firstChild.className = "sr";
+    const week = pick("특별히 원하는 요일이 있나요? (선택)", WEEK.map(d => [d, d]), form.days, v => form.days = v, {many: true, look: "chips"});
+    week.lastChild.classList.add("week");
+    return [field("취미를 할 수 있는 시간대를 편하게 적어 주세요. 참고할 특이사항도 좋아요.", form, "note", "예: 화·목은 저녁 8시 이후가 좋고, 토요일은 들쭉날쭉해요.", {long: true}),
+      week,
+      pick("특별히 원하는 시간대가 있나요? (선택)", TIMES.map(t => [t === "자투리" ? "틈틈이" : t, t]), form.times, v => form.times = v, {many: true, look: "chips"}),
+      el("fieldset", {}, el("legend", {}, "한 번에 얼마나 시간을 할애하고 싶으세요?"), el("div", {className: "amount"}, amount, unit), el("p", {className: "note"}, "틈틈이 즐기고 싶으면 짧게, 오래 집중하고 싶으면 길게 적어 주세요."))];
   }},
   {title: "새로운 취미에는 어느 정도의 비용을 쓰고 싶으신가요?", lead: () => "원하시는 예산에 맞춰 취미를 추천해 드릴게요.", body: redraw => {
     const far = csv(4, 3, "place", ["집", "동네", "전용시설", "먼곳"]);
@@ -433,36 +573,34 @@ const STEPS = [
     return [csv(4, 0, "comfortable"), csv(4, 1, "max"), csv(4, 2, "starting"), far,
       form.place === "먼곳" ? pick("며칠씩 이어서 쉴 수 있나요?", [["네", true], ["아니요", false]], form.leave, v => form.leave = v) : null];
   }},
-  {title: "마지막으로, 지금의 당신에 대해 조금 더 알려주세요.", after: "지금의 당신에게 조금 더 어울리는 취미를 찾아드릴게요.\n마음이 가는 항목을 자유롭게 골라주세요.", body: redraw => {
-    const kind = pick(setup.questions[4][2]["질문"], CATEGORIES.map(c => [c, c]), form.category, v => { form.category = v; form.tastes = []; });
-    kind.addEventListener("change", redraw);
-    const more = (setup.preferences[form.category] || []).map(q => pick(q["질문"], q["선택지"].map(t => [easy(t), t]), form.tastes.filter(t => q["선택지"].includes(t)),
-      v => form.tastes = [...form.tastes.filter(t => !q["선택지"].includes(t)), ...v], {many: true, chips: true}));
-    return [pick("기분", [["지쳐 있어요", "지침"], ["심심해요", "심심"], ["머리가 복잡해요", "복잡"], ["들떠 있어요", "들뜸"]], form.mood, v => form.mood = v), kind, ...more,
-      csv(5, 0, "indoor", ["실내", "실외", "상관없음"]), csv(5, 1, "popularity", ["흔함", "드묾", "상관없음"])];
+  {title: "마지막으로, 지금의 당신에 대해 조금 더 알려주세요. (선택)", after: "지금의 당신에게 조금 더 어울리는 취미를 찾아드릴게요.\n마음이 가는 항목을 자유롭게 골라주세요.", body: () => {
+    const scale = pick("요즘 나의 컨디션은", [["많이 지쳐 있어요", 1], ["조금 지쳐 있어요", 2], ["보통이에요", 3], ["조금 활기차요", 4], ["아주 활기차요", 5]], form.condition, v => form.condition = v, {look: "scale"});
+    scale.append(el("div", {className: "ends", ariaHidden: "true"}, el("span", {}, "지쳐 있어요"), el("span", {}, "활기차요")));
+    const four = ["실내", "실외", "흔함", "드묾"];
+    const more = pick("원하는 부분이 있다면 선택해 주세요. (중복 선택 가능)", [["실내", "실내"], ["실외", "실외"], ["많이 하는 것", "흔함"], ["흔치 않은 것", "드묾"]], [...form.indoor, ...form.popularity],
+      v => { form.indoor = v.filter(x => four.indexOf(x) < 2); form.popularity = v.filter(x => four.indexOf(x) > 1); }, {many: true, look: "checks"});
+    more.lastChild.classList.add("four");
+    return [field(setup.questions[4][2]["질문"], form, "wish", "", {long: true}), scale, more];
   }},
 ];
 
 // 적어 준 취미로 성향을 짐작해 맞는지 묻는다. 맞다고 할 때만 답으로 넣는다.
 function guess(redraw) {
-  const h = form.hobbies.find(h => text(h.name) && h.state !== "별로");
-  if (!h || form.energy || form.calm || form.active) return null;
-  const own = setup.traits[text(h.name)] || [], likes = h.liked || [], bad = h.disliked || [];
+  const h = form.hobbies.find(h => text(h.name) && !sour(h));
+  if (!h || form.strips.some(s => s.kind || s.company)) return null;
+  const own = setup.traits[text(h.name)] || [], {liked: likes, disliked: bad} = opinions(h);
   const one = (a, b) => [a, b].find(t => likes.includes(t)) || [a, b].find(t => own.includes(t) && !bad.includes(t));
   const energy = one("정적", "동적"), company = bad.includes("혼자") ? "같이" : bad.includes("같이") ? "혼자" : one("혼자", "같이");
   if (!energy && !company) return null;
   const words = [{정적: "차분하게", 동적: "몸을 움직이며"}[energy], {혼자: "혼자", 같이: "여럿이"}[company]].filter(Boolean).join(" ");
   return el("div", {className: "guess"}, el("p", {}, `말씀을 들어 보니 ${words} 하는 시간을 좋아하시는 것 같아요. 맞나요?`), button("네, 맞아요", async () => {
-    form.energy = energy;
-    if (company && energy !== "동적") form.calm = company;
-    if (company && energy !== "정적") form.active = company;
+    form.strips = (energy ? [energy] : ["정적", "동적"]).map(kind => ({kind, company: company || "상관없음"}));
     redraw();
   }), el("p", {className: "note"}, "다르다면 아래에서 직접 골라 주세요."));
 }
 
 function ask(n, keep = false) {
   const step = STEPS[n], last = n === STEPS.length - 1, y = scrollY;
-  letter = 0;
   const nav = el("div", {className: "nav"}, button("이전", async () => n ? ask(n - 1) : home()), button(last ? "담기 완료" : "다음", async () => {
     const more = !asked.has(n) && step.check?.();
     if (more) {   // 답이 짧거나 빠졌으면 한 번만 더 묻는다
@@ -476,7 +614,7 @@ function ask(n, keep = false) {
     el("p", {className: "note lead"}, step.after || "모르는 질문은 비워 두셔도 돼요. 고른 것을 다시 누르면 취소돼요."), ...step.body(() => ask(n, true)).filter(Boolean), nav,
     last ? null : el("div", {className: "under"}, button("그만 묻고 추천받기", submit, "link"))));
   // 버튼 줄 이름은 화면에 보이는 순서대로 A, B, C로 붙인다
-  app.querySelectorAll(".opts:not(.chips)").forEach((row, r) => row.querySelectorAll("b").forEach((b, i) => b.textContent = String.fromCharCode(65 + r) + (i + 1)));
+  app.querySelectorAll(".opts:not(.chips,.checks,.scale)").forEach((row, r) => row.querySelectorAll("b").forEach((b, i) => b.textContent = String.fromCharCode(65 + r) + (i + 1)));
   if (keep) scrollTo(0, y);
 }
 async function start() {
@@ -491,8 +629,8 @@ async function start() {
     go("다른 사람이에요. 목록까지 모두 지우기", async () => { if (await erase()) await start(); }))));
 }
 async function submit() {
-  const lost = form.hobbies.filter(h => !text(h.name)).flatMap(h => h.liked || []);   // 취미 이름 없이 좋은 점만 고른 경우
-  await fill({profile: profile(), category: form.category || null, tastes: [...new Set([...(MOODS[form.mood] || []), ...form.tastes, ...lost])]});
+  const lost = form.hobbies.filter(h => !text(h.name)).flatMap(h => read(h.comment).liked);   // 취미 이름 없이 좋은 점만 적은 경우
+  await fill({profile: profile(), tastes: [...new Set([...(CONDITION[form.condition] || []), ...wishes(form.wish), ...lost])]});
 }
 async function fill(body) {
   const data = await api("/api/recommend", body);
@@ -500,6 +638,11 @@ async function fill(body) {
   if (!data.groups.length) throw Error("취향에 맞는 재고가 없어요. 시간이나 금액, 거리를 조금 넓혀 주시겠어요?" + left_out(data.excluded));
   groups = data.groups;
   extra = data;
+  // 방금 해 보고 싶다고 적었는데 조건에 걸려 빠진 취미는 이유를 알려 준다
+  for (const name of body.profile ? wishes(form.wish) : []) {
+    const reason = Object.keys(data.excluded || {}).find(r => data.excluded[r].includes(name));
+    if (reason && !extra.wishes.some(w => w["이름"] === name)) extra.wishes.push({이름: name, 조건: reason, 방금: true});
+  }
   sold = new Set();
   chosen = true;
   keepFrom(data.mine);
@@ -534,7 +677,8 @@ function why(h) {
     if (head.endsWith("에서 좋았던 점")) (good[head.slice(0, -8)] ||= []).push(easy(tail));
     else if (head.endsWith("에서 싫었던 점")) (bad[head.slice(0, -8)] ||= []).push(easy(tail));
     else if (["정적동적", "난이도", "흔함"].includes(head)) style.push(easy(tail.split(" (")[0]));
-    else if (head === "취향") lines.push(`지금 고르신 기분과 취향에 맞아요: ${words}`);
+    else if (r === "해 보고 싶다고 한 취미") lines.unshift("해 보고 싶다고 하신 취미예요.");
+    else if (head === "취향") lines.push(`지금의 당신과 잘 맞아요: ${words}`);
     else if (head.endsWith("에서 이어짐")) lines.push(`${head.slice(0, -6)}에서 이어져요. ${tail}`);
     else if (head.endsWith("비슷한 점")) lines.push(`${josa(head.split("와(과)")[0], "과", "와")} 닮은 점이 있어요: ${words}`);
     else if (head.endsWith("원하는 것")) lines.push(`${{정적일때: "차분한 취미는", 동적일때: "움직이는 취미는"}[head.split(" ")[0]] || head.split(" ")[0]} ${tail.split(", ").map(t => ({혼자: "혼자 하고", 같이: "여럿이 하고", "혼자 할 수 있음": "혼자 하고", "같이 할 수 있음": "여럿이 하고", 집: "집에서 하고", 밖: "밖에서 하고", 정적: "차분하게 하고", 동적: "움직이며 하고"}[t] || t)).join(", ")} 싶다고 하신 점에 맞아요.`);
@@ -588,12 +732,12 @@ async function tell(name, where) {
   const save = el("button", {type: "button", className: "key go"}, "의견 저장하기");
   save.onclick = async () => {
     try {
-      await api("/api/opinion", {name, comment: text(h.comment), liked: h.liked || [], disliked: h.disliked || []});
+      await api("/api/opinion", {name, comment: text(h.comment), ...read(h.comment)});
       form = null;   // 다음에 취향을 담을 때 저장된 답을 다시 불러온다
       where.replaceChildren(el("p", {className: "note", role: "status"}, "고맙습니다. 다음 추천에 반영할게요."));
     } catch (e) { complain(e, where); }
   };
-  where.replaceChildren(field("어떤 점이 좋고 아쉬우셨나요?", h, "comment", "비워 두셔도 돼요.", {long: true}), ...opinion(h), save);
+  where.replaceChildren(field("어떤 점이 좋고 아쉬우셨나요?", h, "comment", "비워 두셔도 돼요.", {long: true}), save);
 }
 dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
 dialog.onclose = () => { if (app.querySelector(".collection")) collection().catch(complain); };
