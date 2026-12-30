@@ -36,14 +36,23 @@ header button{background:none;border:0;padding:6px 0;font-weight:700}
 .panel{display:grid;gap:14px;align-content:start}
 .mark{display:none}
 .display{border-top:1px solid var(--ink);padding-top:10px;min-height:58px;font-size:14px;line-height:1.55}
-.keys{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.display strong{display:block;margin-bottom:4px;font-size:15px}
+.keys{display:grid;gap:10px;margin-top:16px}
+.keys .key:not(.go){background:var(--paper);border-color:#a59d90}
+.keys .key:not(.go):hover{background:#f1ebdf}
+.hint{font-size:12.5px;line-height:1.5;color:var(--soft);text-align:center;margin-top:-3px}
 .key,.btn{border:1px solid var(--ink);border-radius:0;background:transparent;padding:13px 8px;font-weight:700;text-align:center;text-decoration:none;color:var(--ink);display:block;transition:background .2s,color .2s}
 .key:hover,.btn:hover{background:#2325260f}
 .key.go,.btn.go{background:var(--point);border-color:var(--point);color:#fff}
 .key.go:hover,.btn.go:hover{background:#571726}
 .key:disabled{opacity:.55;cursor:default}
-.tray{height:128px;background:linear-gradient(#e2c3a5,#f6e2cc 45%,#fbeddc);box-shadow:inset 0 12px 16px -10px #8a5a3a99,inset 0 0 0 1px #dcc7b0;display:grid;place-items:center;overflow:hidden}
-.tray img{width:118px}
+/* 배출구: 안쪽으로 들어간 공간 앞에 위쪽만 고정된 반투명 덮개가 달려 있다. 아래 18%는 손을 넣는 틈. */
+.tray{height:150px;position:relative;overflow:hidden;perspective:520px;perspective-origin:50% 20%;border:1px solid #cfc3b2;background:linear-gradient(90deg,#8a5a3a38,#0000 7% 93%,#8a5a3a38),linear-gradient(#c9a88a,#ecd3ba 52%,#e3c4a6 76%,#f8e8d6 77%,#fdf3e6);box-shadow:inset 0 14px 18px -10px #5a382699}
+.drop{position:absolute;inset:0;display:grid;justify-items:center;align-items:end;padding-bottom:2px}
+.tray img{width:132px}
+.flap{position:absolute;left:5px;right:5px;top:4px;height:81%;transform-origin:50% 0;display:grid;place-items:center;border:1px solid #fffaf2b0;border-top:4px solid #e9e3d8;border-radius:0 0 3px 3px;background:linear-gradient(112deg,#fff0 0 14%,#ffffff4d 15% 27%,#fff0 28% 33%,#ffffff2b 34% 38%,#fff0 39%),linear-gradient(#4b3d3a47,#4b3d3a2b);box-shadow:0 0 0 1px #5b4a4438,0 -1px 0 1px #b9ad9d,inset 0 -2px 0 #ffffff66,0 5px 7px -3px #4a2f2166}
+.flap span{font-size:11px;font-weight:700;letter-spacing:.34em;padding-left:.34em;color:#fffaf2;text-shadow:0 0 3px #4a2f2199;transition:opacity .3s}
+.tray.full .flap span{opacity:0}
 .under{display:flex;flex-wrap:wrap;justify-content:center;gap:22px;margin-top:20px}
 .link{background:none;border:0;padding:6px 0;text-decoration:underline;text-underline-offset:4px;color:var(--soft)}
 
@@ -147,13 +156,13 @@ dt{color:var(--soft)}
 .saves{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:420px;margin-top:14px}
 .error{color:var(--point);font-weight:700;margin-top:18px}
 @media(min-width:960px){.home{grid-template-columns:1fr min(590px,53vw);gap:clamp(28px,4vw,56px);align-items:start}.home h1{font-size:min(118px,9.4vw)}.home .word{position:sticky;top:40px;padding-top:20px}
-.machine{max-width:none;padding:20px;grid-template-columns:1fr 142px;gap:20px}
+.machine{max-width:none;padding:20px;grid-template-columns:1fr 150px;gap:20px}
 .panel{grid-column:2;grid-row:1/3;grid-template-rows:auto 1fr;border-left:1px solid #ddd7cb;margin:-20px -20px -20px 0;padding:0 18px 20px;gap:22px}
 .mark{display:grid;place-items:center;background:var(--point);color:#fbf4ec;margin:0 -18px;height:236px}
 .mark span{writing-mode:vertical-rl;font-weight:700;font-size:23px;letter-spacing:.02em}
-.keys{grid-template-columns:1fr;margin-top:16px}.keys .key{font-size:14.5px;padding:13px 2px;white-space:nowrap}
+.keys .key{font-size:13.5px;padding:13px 0;white-space:nowrap}
 .display{min-height:104px}
-.tray{height:150px}.tray img{width:140px}}
+.tray{height:170px}.tray img{width:150px}}
 
 /* 슬로건. 글꼴이 없는 기기에서도 똑같이 보이게 글자 모양을 그림으로 넣었다. */
 .motto{color:var(--point)}
@@ -356,10 +365,13 @@ async function home() {
     });
   }
   const left = () => stock().filter(h => !sold.has(h["번호"]));
-  const display = el("p", {className: "display", role: "status"}, chosen ? `취향에 맞는 취미 ${left().length}개가 남아 있어요. 잘 맞는 것부터 나와요.` : "버튼을 누르면 취미가 나와요.");
+  const display = el("p", {className: "display", role: "status"}, ...(chosen ? [el("strong", {}, "당신의 취향을 담았어요."), "이제 당신에게 어울리는 취미를 뽑아보세요."]
+    : [el("strong", {}, "어쩌면 당신이 좋아할 취미를 추천드릴게요."), "추천 취미 뽑기를 눌러 내용을 입력해주세요."]));
   const missed = (extra.wishes || []).filter(w => w["방금"]).map(w => `${josa(w["이름"], "은", "는")} 해 보고 싶다고 하셨는데 지금 조건에는 걸려요. (${w["조건"]})`).join("\n");
-  const tray = el("div", {className: "tray"});
-  const pull = button("취미 뽑기", vend, "key go");
+  const drop = el("div", {className: "drop"}), flap = el("div", {className: "flap latin", ariaHidden: "true"}, el("span", {}, "PUSH"));
+  const tray = el("div", {className: "tray"}, drop, flap);   // 배출구: 안쪽 바닥과 그 앞의 반투명 덮개
+  const pull = button(chosen ? "추천 취미 뽑기" : "랜덤 뽑기", vend, chosen ? "key go" : "key");
+  const taste = button(chosen ? "취향 다시 담기" : "추천 취미 뽑기", start, chosen ? "key" : "key go");
 
   async function vend() {
     let rest = left();
@@ -372,7 +384,9 @@ async function home() {
       rest = rest.filter(h => h["점수"] === best);
     }
     const h = rest[Math.floor(Math.random() * rest.length)], cell = cells.get(h["번호"]), piece = cell.querySelector("img");
-    tray.replaceChildren();
+    drop.replaceChildren();
+    tray.classList.remove("full");
+    display.style.minHeight = display.offsetHeight + "px";   // 글이 짧아져도 버튼이 움직이지 않게
     display.textContent = `${h["번호"]}번이 나오는 중이에요.`;
     if (!still) {
       const down = tray.getBoundingClientRect().top - piece.getBoundingClientRect().top;
@@ -383,9 +397,12 @@ async function home() {
     cell.classList.add("sold");
     sold.add(h["번호"]);
     const out = picture(h);
-    tray.append(out);
-    if (!still) await out.animate([{transform: "translateY(-40px)", opacity: 0}, {transform: "none", opacity: 1}], {duration: 520, easing: "ease-out"}).finished;
-    await wait(250);
+    tray.classList.add("full");
+    drop.append(out);
+    if (!still) {   // 덮개 뒤로 떨어져 살짝 튀고, 그 바람에 덮개가 안쪽으로 조금 열렸다 닫힌다
+      await out.animate([{transform: "translateY(-115%) rotate(-7deg)", easing: "cubic-bezier(.5,0,.9,.6)"}, {transform: "none", offset: .55, easing: "ease-out"}, {transform: "translateY(-9%) rotate(2deg)", offset: .75, easing: "ease-in"}, {transform: "none"}], {duration: 620}).finished;
+      await flap.animate([{transform: "none", easing: "ease-out"}, {transform: "rotateX(-32deg)", offset: .45, easing: "ease-in-out"}, {transform: "rotateX(4deg)", offset: .85}, {transform: "none"}], {duration: 760}).finished;
+    } else await wait(250);
     display.textContent = `${h["번호"]}번, ${h["이름"]}. 카드를 확인해 주세요.`;
     if (!left().length) pull.textContent = "다시 채우기";
     openCard(h);
@@ -395,11 +412,11 @@ async function home() {
     el("div", {className: "word"}, el("h1", {className: "latin", ariaLabel: "INDEX : HOBBY"}, el("span", {}, "INDEX :"), el("span", {}, "HOBBY")),
       motto()),
     el("div", {}, el("div", {className: "machine"}, glass,
-      el("div", {className: "panel"}, el("div", {className: "mark latin", ariaHidden: "true"}, el("span", {}, "INDEX : HOBBY")), el("div", {}, display, el("div", {className: "keys"}, button(chosen ? "취향 다시 담기" : "취향 담기", start), pull))), tray),
+      el("div", {className: "panel"}, el("div", {className: "mark latin", ariaHidden: "true"}, el("span", {}, "INDEX : HOBBY")), el("div", {}, display, el("div", {className: "keys"}, ...(chosen ? [pull, taste] : [taste, pull, el("p", {className: "hint"}, "취향 입력 없이 바로 뽑을 수 있어요.")])))), tray),
       el("div", {className: "under"},
         missed ? el("p", {className: "note", style: "flex-basis:100%;white-space:pre-line"}, missed) : null,
         chosen ? button("추천 목록 보기", async () => list(), "link") : null,
-        chosen ? button("조건 없이 뽑기", async () => { await refill(); await home(); }, "link") : null))));
+        chosen ? button("랜덤 뽑기", async () => { await refill(); await home(); }, "link") : null))));
 }
 
 /* ---- 취향 담기 ---- */
@@ -701,7 +718,7 @@ function openCard(h) {
       after.replaceChildren();
       try {
         keepFrom(await api("/api/list", on ? {add: [{name, status}]} : {remove: [name]}));
-        if (!on && kept[name]) after.append(el("p", {className: "note"}, "취향에 적어 주신 취미예요. 빼려면 '취향 담기'에서 고쳐 주세요."));
+        if (!on && kept[name]) after.append(el("p", {className: "note"}, "취향에 적어 주신 취미예요. 빼려면 취향을 다시 담아 고쳐 주세요."));
         if (on && ["하는중", "그만둠"].includes(status)) await tell(name, after);
       } catch (e) { complain(e, dialog.firstChild); }
       inputs.forEach((i, n) => i.checked = kept[name] === states[n][1]);
