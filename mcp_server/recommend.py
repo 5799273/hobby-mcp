@@ -22,6 +22,20 @@ def read_csv(name: str) -> list[dict]:
         return list(csv.DictReader(file))
 
 
+# 이름이 바뀌거나 나뉜 취미. 예전에 저장한 정보도 새 이름으로 이어서 쓴다.
+RENAMED = {"TRPG": ["테이블 롤플레잉 게임(TRPG)"], "역사·과학 파고들기": ["역사 탐구", "과학 탐구"]}
+
+
+def new_names(me: dict) -> dict:
+    """저장된 정보의 예전 취미 이름을 새 이름으로 바꾼다. 새 이름이 이미 있으면 그것을 남긴다."""
+    for key in ("hobbies", "my_list"):
+        old = me.get(key)
+        if old and any(h["name"] in RENAMED for h in old):
+            taken = {h["name"] for h in old}
+            me[key] = [h | {"name": n} for h in old for n in RENAMED.get(h["name"], [h["name"]]) if n == h["name"] or n not in taken]
+    return me
+
+
 def emoji_for(name: str) -> str:
     """취미에 어울리는 이모지. 목록에 없는 취미는 이름에 든 낱말로 찾고, 그래도 없으면 풍선을 준다."""
     table = {h["이름"]: h["이모지"] for h in read_csv("hobbies.csv")}

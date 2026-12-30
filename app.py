@@ -33,7 +33,7 @@ person: ContextVar[dict] = ContextVar("person")
 
 
 def load() -> dict:
-    return copy.deepcopy(person.get()["me"])
+    return tools.rec.new_names(copy.deepcopy(person.get()["me"]))
 
 
 def store(me: dict) -> None:

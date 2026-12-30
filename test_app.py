@@ -49,6 +49,11 @@ async def main():
         assert (await a.api("/api/collection"))["mine"]["해보고_싶은_취미"] == ["도예"]  # 답변만 지우면 목록은 남는다
         await a.api("/api/erase", {})
         assert a.me == {} and b.me["my_list"]
+        c = Visitor(web)  # 예전 이름으로 저장한 사람
+        c.me = {"hobbies": [{"name": "TRPG", "feeling": "좋음", "doing": True}], "my_list": [{"name": "역사·과학 파고들기", "status": "해보고싶음", "added": "2026-12-01"}]}
+        kept = await c.api("/api/collection")
+        assert not kept["others"] and kept["mine"]["해보고_싶은_취미"] == ["역사 탐구", "과학 탐구"], kept["mine"]
+        assert {x["번호"] for x in kept["cards"]} == {"058", "078", "093"}
         for bad in ({"me": [1]}, {"me": {"hobbies": 3}}, [], {"me": {"a": "x" * 200_000}}):
             answer = await web.post("/api/collection", json=bad)
             assert 400 <= answer.status_code < 500, (str(bad)[:40], answer.status_code)

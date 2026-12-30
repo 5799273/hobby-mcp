@@ -74,7 +74,7 @@ GREETING = """안녕하세요, 반갑습니다! 저는 취미 추천 도우미�
 
 
 def load() -> dict:
-    return json.loads(PROFILE.read_text(encoding="utf-8")) if PROFILE.exists() else {}
+    return rec.new_names(json.loads(PROFILE.read_text(encoding="utf-8"))) if PROFILE.exists() else {}
 
 
 def store(me: dict) -> None:
