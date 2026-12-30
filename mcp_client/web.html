@@ -153,13 +153,38 @@ function el(tag, props = {}, ...kids) {
   node.append(...kids.filter(k => k !== null && k !== undefined));
   return node;
 }
+// 인터넷에 배포한 버전(app.py)에서는 내 정보를 이 브라우저에만 두고, 부를 때마다 함께 보낸다.
+const online = document.documentElement.hasAttribute("data-online"), KEY = "index-hobby";
+let memory = null;
+function myself() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || memory; } catch { return memory; }
+}
+function remember(me) {
+  memory = me;
+  try { localStorage.setItem(KEY, JSON.stringify(me)); } catch { /* 저장을 막아 둔 브라우저에서는 창을 닫을 때까지만 기억한다 */ }
+}
+const post = data => ({method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)});
 async function api(path, body) {
-  const options = body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)};
+  const options = online ? post({me: myself(), body}) : body === undefined ? {} : post(body);
   let answer;
-  try { answer = await fetch(path, options); } catch { throw Error("자판기 전원이 꺼져 있어요. start.bat을 다시 켜 주세요."); }
+  try { answer = await fetch(path, options); } catch { throw Error(online ? "연결이 끊겼어요. 잠시 뒤 다시 눌러 주세요." : "자판기 전원이 꺼져 있어요. start.bat을 다시 켜 주세요."); }
   const data = await answer.json().catch(() => ({}));
   if (!answer.ok) throw Error(data.error || "처리하지 못했어요. 다시 눌러 주세요.");
-  return data;
+  if (online && data.me) remember(data.me);
+  return online ? data.data : data;
+}
+// 메모지 저장. 배포한 버전은 내 정보를 보내 만든 파일을 받아서 저장한다.
+function memoLink(kind, label, className) {
+  if (!online) return el("a", {className, href: `/memo.${kind}?save=1`}, label);
+  return button(label, async () => {
+    const answer = await fetch(`/memo.${kind}`, post({me: myself()}));
+    if (!answer.ok) throw Error("메모지를 만들지 못했어요. 다시 눌러 주세요.");
+    const link = el("a", {href: URL.createObjectURL(await answer.blob()), download: `INDEX_HOBBY_컬렉션.${kind}`});
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  }, className);
 }
 function complain(e, where = app) {
   where.querySelector(".error")?.remove();
@@ -590,7 +615,7 @@ async function collection() {
   show(el("div", {className: "shelf collection"}, heading("나만의 취미 컬렉션"), el("p", {className: "note"}, cards.length ? `${total}개 중 ${cards.length}개를 모았어요.` : "아직 비어 있어요. 자판기에서 마음에 드는 카드를 넣어 주세요."),
     ...groups.filter(Boolean), others.length ? el("section", {}, el("h3", {}, "INDEX에 없는 내 취미"), el("p", {}, others.join(", "))) : null,
     any ? el("h3", {}, "메모지를 다운로드하시겠어요?") : null,
-    any ? el("div", {className: "saves"}, el("a", {className: "btn go", href: "/memo.jpg?save=1"}, "그림으로 저장 (jpg)"), el("a", {className: "btn", href: "/memo.txt?save=1"}, "글로 저장 (txt)")) : null,
+    any ? el("div", {className: "saves"}, memoLink("jpg", "그림으로 저장 (jpg)", "btn go"), memoLink("txt", "글로 저장 (txt)", "btn")) : null,
     el("div", {className: "under", style: "justify-content:flex-start"}, button("자판기로 돌아가기", home, "link"), any || saved ? button("입력한 정보 모두 지우기", erase, "link") : null)));
 }
 async function erase() {

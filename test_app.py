@@ -1,0 +1,60 @@
+"""배포용 app.py 시험. 두 사람이 동시에 써도 정보가 섞이지 않고, 서버에 아무것도 남지 않는지 본다."""
+
+import asyncio
+from pathlib import Path
+
+import httpx2 as httpx
+
+from app import app
+
+HERE = Path(__file__).resolve().parent
+
+
+class Visitor:
+    """브라우저 한 대. 내 정보를 직접 들고 있다."""
+
+    def __init__(self, web):
+        self.web, self.me = web, None
+
+    async def api(self, path, body=None):
+        answer = await self.web.post(path, json={"me": self.me, "body": body})
+        assert answer.status_code == 200, answer.text
+        result = answer.json()
+        self.me = result["me"] if result["me"] is not None else self.me
+        return result["data"]
+
+
+async def main():
+    before = {p.name for p in HERE.rglob("*") if p.is_file() and "__pycache__" not in str(p)}
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="https://test") as web:
+        assert "data-online" in (await web.get("/")).text
+        assert (await web.get("/object/069.webp")).status_code == 200
+        a, b = Visitor(web), Visitor(web)
+
+        async def use(who, name, wish):
+            await who.api("/api/recommend", {"profile": {"hobbies": [{"name": name, "feeling": "좋음", "doing": True}], "monthly_budget_max": 10}})
+            await who.api("/api/list", {"add": [{"name": wish, "status": "해보고싶음"}]})
+            return (await who.api("/api/collection"))["mine"]
+
+        for _ in range(3):  # 동시에 여러 번
+            first, second = await asyncio.gather(use(a, "독서", "도예"), use(b, "수영", "탐조"))
+            assert first["하고_있는_취미"] == ["독서"] and first["해보고_싶은_취미"] == ["도예"], first
+            assert second["하고_있는_취미"] == ["수영"] and second["해보고_싶은_취미"] == ["탐조"], second
+        assert (await Visitor(web).api("/api/state")) == {"app": "hobby", "saved": False, "answered": False}  # 처음 온 사람
+        for kind, start in (("txt", b"\xef\xbb\xbf"), ("jpg", b"\xff\xd8")):
+            memo = await web.post(f"/memo.{kind}", json={"me": a.me})
+            assert memo.status_code == 200 and memo.content.startswith(start)
+            assert kind == "jpg" or ("독서" in memo.text and "수영" not in memo.text)
+        await a.api("/api/forget", {})
+        assert (await a.api("/api/collection"))["mine"]["해보고_싶은_취미"] == ["도예"]  # 답변만 지우면 목록은 남는다
+        await a.api("/api/erase", {})
+        assert a.me == {} and b.me["my_list"]
+        for bad in ({"me": [1]}, {"me": {"hobbies": 3}}, [], {"me": {"a": "x" * 200_000}}):
+            answer = await web.post("/api/collection", json=bad)
+            assert 400 <= answer.status_code < 500, (str(bad)[:40], answer.status_code)
+    after = {p.name for p in HERE.rglob("*") if p.is_file() and "__pycache__" not in str(p)}
+    assert before == after, after - before
+    print("배포용 확인 통과")
+
+
+asyncio.run(main())

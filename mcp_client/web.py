@@ -14,6 +14,9 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import quote
 
+if __name__ == "__main__":  # 아래 준비가 오래 걸려서 먼저 알린다
+    print("자판기를 켜는 중이에요. 20초쯤 기다리면 브라우저가 저절로 열려요.", flush=True)
+
 import uvicorn
 from mcp import Client, StdioServerParameters
 from starlette.applications import Starlette
@@ -124,7 +127,7 @@ async def object_image(request: Request) -> Response:
     number = request.path_params["number"]
     if number not in {h["번호"] for h in read_csv("hobbies.csv")}:
         return Response(status_code=404)
-    return FileResponse(OBJECTS / f"{number}.webp", media_type="image/webp", headers={"Cache-Control": "max-age=600"})
+    return FileResponse(OBJECTS / f"{number}.webp", media_type="image/webp", headers={"Cache-Control": "public, max-age=3600, s-maxage=86400"})
 
 
 async def my_list(request: Request) -> Response:

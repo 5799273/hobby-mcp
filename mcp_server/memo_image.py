@@ -9,7 +9,8 @@ from PIL import Image, ImageColor, ImageDraw, ImageFont
 
 from recommend import read_csv
 
-OBJECTS = Path(__file__).resolve().parent / "objects"  # 취미마다의 오브제 그림. 이름은 INDEX 번호
+HERE = Path(__file__).resolve().parent
+OBJECTS = HERE / "objects"  # 취미마다의 오브제 그림. 이름은 INDEX 번호
 
 ZOOM = 2  # 두 배로 크게 그린 뒤 줄여서 선을 매끄럽게 한다
 WIDTH, SIDE = 1080, 64
@@ -19,10 +20,9 @@ FONTS = [
     ("C:/Windows/Fonts/malgun.ttf", "C:/Windows/Fonts/malgunbd.ttf"),
     ("/System/Library/Fonts/AppleSDGothicNeo.ttc", "/System/Library/Fonts/AppleSDGothicNeo.ttc"),
     ("/usr/share/fonts/truetype/nanum/NanumGothic.ttf", "/usr/share/fonts/truetype/nanum/NanumGothicBold.ttf"),
-    ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"),
+    (f"{HERE}/fonts/NotoSansKR-Regular.ttf", f"{HERE}/fonts/NotoSansKR-Bold.ttf"),  # 글꼴이 없는 서버에서 쓴다
 ]
 TITLE_FONTS = ["C:/Windows/Fonts/arialbd.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf"]
-SLOGAN_FONTS = ["C:/Windows/Fonts/MTCORSVA.TTF", "C:/Windows/Fonts/georgiai.ttf", "/System/Library/Fonts/Supplemental/Georgia Italic.ttf"]
 SECTIONS = ["하고 있는 취미", "해 보고 싶은 취미", "좋아한다고 한 취미", "추천받아 관심 있는 취미"]
 COLUMNS = 3
 
@@ -44,7 +44,6 @@ def draw_memo(memo: str, target) -> None:
     if not pair:
         raise OSError("한글 글꼴을 찾지 못했다")
     title_font = next((p for p in TITLE_FONTS if Path(p).exists()), pair[1])
-    slogan_font = next((p for p in SLOGAN_FONTS if Path(p).exists()), pair[0])
 
     parts = read_memo(memo)
     lists = [(title, [x.split(": ")[0] for x in parts.get(title, [])]) for title in SECTIONS]
@@ -92,9 +91,8 @@ def draw_memo(memo: str, target) -> None:
         pen.rectangle(zoom(x, y, x + size, y + size), outline="#e3d3c0", width=ZOOM)
 
     # 제목과 슬로건
-    write("INDEX :", SIDE - 8, 128, 150, path=title_font)
-    write("HOBBY", SIDE - 8, 268, 150, path=title_font)
-    write("An index of things you might love.", SIDE, 376, 50, POINT, path=slogan_font)
+    title = Image.open(HERE / "title.png")
+    image.paste(title, tuple(zoom(SIDE - 8, 0)), title)
     write("당신이 좋아하게 될지도 모르는 것들.", SIDE, 426, 27, SOFT, pair[0])
     write(memo.splitlines()[1], WIDTH - SIDE, 426, 24, SOFT, pair[0], anchor="rm")
 
