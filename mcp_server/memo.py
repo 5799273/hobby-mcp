@@ -28,7 +28,7 @@ def write_memo(me: dict) -> str:
         if names:
             lines += ["", f"[{title}]"]
         for name in names:
-            comment = said.get(name, {}).get("comment", "").strip()
+            comment = " ".join(said.get(name, {}).get("comment", "").split())  # 줄바꿈을 없앤다
             lines.append(f"- {name}" + (f": {comment}" if comment else ""))
 
     about = []
@@ -43,6 +43,8 @@ def write_memo(me: dict) -> str:
         about.append(f"{when[case['when']]} {', '.join(wants)}")
     if me.get("company") in ("혼자", "같이"):
         about.append(f"{how[me['company']]} 하는 것이 좋음")
+    if me.get("indoor") in ("실내", "실외"):
+        about.append(f"{me['indoor']}에서 하는 것이 좋음")
     if me.get("difficulty") in ("쉬움", "어려움"):
         about.append("쉽게 배우는 것이 좋음" if me["difficulty"] == "쉬움" else "오래 익히는 것이 좋음")
     if me.get("popularity") in ("흔함", "드묾"):

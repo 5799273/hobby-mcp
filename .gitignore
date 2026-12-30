@@ -5,5 +5,5 @@ __pycache__/
 # 내 일정, 예산, 취미가 담긴 파일
 my_profile.json
 my_profile.tmp
-내_취미_메모*.txt
+내_취미_메모*
 .DS_Store

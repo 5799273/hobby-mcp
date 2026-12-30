@@ -1,2 +1,5 @@
 mcp>=2.0,<3
 openai>=2.0,<3
+pillow>=11,<13
+starlette>=0.40
+uvicorn>=0.30

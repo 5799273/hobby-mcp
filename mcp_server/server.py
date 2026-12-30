@@ -1,6 +1,7 @@
 """취미 추천 MCP 서버. 질문지로 내 정보를 물어 저장하고, 새 대화에서도 그 정보로 취미를 추천한다."""
 
 import json
+import random
 from datetime import date
 from pathlib import Path
 from typing import Literal, NotRequired
@@ -144,6 +145,7 @@ def save_profile(
     monthly_budget_max: int | None = None,
     starting_budget_max: int | None = None,
     place_range: Literal["집", "동네", "전용시설", "먼곳"] | None = None,
+    indoor: Literal["실내", "실외", "상관없음"] | None = None,
     company: Literal["혼자", "같이", "상관없음"] | None = None,
     energy: Literal["정적", "동적", "상관없음"] | None = None,
     difficulty: Literal["쉬움", "어려움", "상관없음"] | None = None,
@@ -164,6 +166,7 @@ def save_profile(
     - can_take_long_leave: 며칠씩 이어서 쉴 수 있는지
     - 예산은 모두 만원 단위. comfortable은 부담 없는 월 금액, max는 최대 월 금액, starting은 처음 장비 비용의 최대.
     - place_range: 갈 수 있는 가장 먼 곳. 집 < 동네 < 전용시설 < 먼곳
+    - indoor: 실내에서만, 또는 실외에서만 하고 싶다고 할 때. 둘 다 좋으면 상관없음.
     - company: 꼭 혼자여야 하거나 꼭 같이여야 할 때만 혼자/같이. 그 밖에는 상관없음.
     - cases: 경우마다 선호가 다를 때. 새로 넣으면 같은 when의 것만 바뀐다. place는 집/밖.
       예: "정적인 건 혼자, 동적인 건 같이" -> [{"when": "정적일때", "company": "혼자"}, {"when": "동적일때", "company": "같이"}]
@@ -177,7 +180,7 @@ def save_profile(
       예: "뜨개질은 만드는 건 좋은데 혼자라 심심해" -> liked ["손으로만들기"], disliked ["혼자"]
     - forget: 지울 항목 이름이나 취미 이름. ["답변"]이면 질문지 답만 지우고 내 취미 목록은 남긴다.
       ["전부"]면 취미 목록과 메모지까지 모두 지운다. 되돌릴 수 없으니 먼저 목록까지 지워도 되는지 확인한다.
-      본인이 지우는 것이면 지우기 전에 메모지를 다운로드해 둘지 묻고, 원하면 make_memo의 download를 true로 한다.
+      본인이 지우는 것이면 지우기 전에 메모지를 다운로드해 둘지 묻고, 원하면 txt와 jpg 중 고르게 해 make_memo의 download에 넣는다.
       다른 사람이라고 하면 저장된 내용을 보여 주지 않고 바로 지운다.
       처음부터 다시 하고 싶다고 하면 답변만 지울지 전부 지울지 묻는다. 다른 사람이 쓰려고 한다면 전부 지우기를 권한다.
 
@@ -190,7 +193,7 @@ def save_profile(
     new = {
         "free_slots": free_slots, "time_note": time_note, "can_take_long_leave": can_take_long_leave, "life_pattern": life_pattern,
         "monthly_budget_comfortable": monthly_budget_comfortable, "monthly_budget_max": monthly_budget_max,
-        "starting_budget_max": starting_budget_max, "place_range": place_range, "company": company,
+        "starting_budget_max": starting_budget_max, "place_range": place_range, "company": company, "indoor": indoor,
         "energy": energy, "difficulty": difficulty, "popularity": popularity, "direction": direction,
         "certificate": certificate,
     }
@@ -240,6 +243,7 @@ def recommend_hobbies(
     tastes: list[str] | None = None,
     certificate_only: bool = False,
     without_questions: bool = False,
+    limit: int = 5,
 ) -> dict:
     """저장된 사용자의 정보로 맞는 취미를 여러 묶음으로 나눠 이유와 함께 돌려준다. 취미를 추천해 달라거나 뭐 하고 놀지 물으면 먼저 쓴다.
 
@@ -247,17 +251,18 @@ def recommend_hobbies(
     - without_questions: 사용자가 질문 없이 바로 추천해 달라고 했을 때만 true
     사용자가 방금 새 정보를 말했으면 save_profile로 저장한 뒤에 쓴다.
     - category: 사용자가 원하는 분야를 말했을 때만 넣는다.
-    - tastes: 그 분야 안에서 원하는 것. 결과의 "취향_질문"에 있는 선택지에서 고른다. 예: 운동이면 ["맞대결", "실내"]
+    - limit: 분야를 정했을 때 보여 줄 개수
+    - tastes: 원하는 것이나 지금 기분에 맞는 특징 낱말. 분야를 정했으면 결과의 "취향_질문"에 있는 선택지에서 고른다. 예: 운동이면 ["맞대결", "실내"]
 
     - certificate_only: 이번에만 자격증을 딸 수 있는 취미로 좁힐 때 true. 자격증 종류는 어학, 컴퓨터, 운동, 요리처럼 다양하니,
       사용자가 "자격증"이라고만 하면 이것을 켜서 보여 주고 끌리는 것을 고르게 한다.
 
-    추천한 뒤에 할 일:
+    추천한 뒤에 할 일: 취미 이름 앞에는 결과의 "이모지"를 붙인다.
     1. 묶음 제목별로 취미와 이유를 짧고 쉬운 말로 보여 준다. 결과에 있는 취미만 추천하고, 점수는 말하지 않는다.
        비용과 시간은 어림값이라고 알린다. "제외"는 조건에 안 맞아 뺀 취미와 그 이유다.
     2. 관심 가는 것을 고르게 한다. 여러 개를 눌러 고르는 도구가 있으면 그것으로, 없으면 번호로 묻는다. 여러 개를 골라도 된다.
     3. 고른 취미마다 왜 맞는지, 언제 할 수 있는지, 드는 돈과 시간, 주의할 점, 처음 해 볼 일 하나를 알려 준다.
-       처음 해 볼 일은 데이터에 없으니 일반적인 제안이라고 말한다.
+       준비물과 처음 해 볼 일은 결과의 "준비물", "시작방법"을 쓴다.
        "자격증"이 있으면 함께 알려 준다. 국가 지도자 자격은 가르치는 사람을 위한 것이라 취미로 시작하는 단계보다 어렵다고 말한다.
     4. 목록에는 이렇게 담는다.
        - 사용자가 "해 보고 싶다"고 말한 취미: 다시 묻지 말고 바로 해보고싶음으로 담고, 담았다고 알린다.
@@ -276,7 +281,7 @@ def recommend_hobbies(
     if len(left) == len(STEPS) and not without_questions:
         return {"묶음": [], "안내": "저장된 정보가 없다. get_questions로 1단계 질문부터 묻는다."}
     if category:
-        found = rec.recommend(me, category, tastes, 5)
+        found = rec.recommend(me, category, tastes, limit)
         rows = [q for q in rec.read_csv("preferences.csv") if q["대분류"] == category]
         questions = {q["질문"]: q["선택지"].split(";") for q in rows}
         options = {t for choices in questions.values() for t in choices}
@@ -287,11 +292,28 @@ def recommend_hobbies(
             "모르는_취향": [t for t in tastes or [] if t not in options],
         }
     else:
-        result = rec.recommend_groups(me)
+        result = rec.recommend_groups(me, tastes=tastes)
     result["해보고_싶은_취미"] = rec.check_wishes(me)
     result["시간_특이사항"] = me.get("time_note", "")
     result["답하지_않은_단계"] = left
     return result
+
+
+@server.tool()
+def get_cards(names: list[str] | None = None, count: int = 1) -> dict:
+    """취미의 INDEX 카드를 돌려준다. 번호, 소개, 비용, 시간, 난이도, 준비물, 처음 시작하는 방법이 들어 있다.
+
+    사용자가 특정 취미를 자세히 알고 싶어 하면 names에 이름을 넣는다.
+    조건 없이 아무거나 뽑아 달라고 하면 names를 비운다. 저장된 정보와 상관없이 count개를 무작위로 뽑는다.
+    비용과 시간은 어림값이라고 알린다.
+    """
+    hobbies = rec.read_csv("hobbies.csv")
+    if names:
+        chosen = [h for name in names for h in hobbies if h["이름"] == name]
+    else:
+        chosen = random.sample(hobbies, max(1, min(count, len(hobbies))))
+    found = {h["이름"] for h in chosen}
+    return {"카드": [rec.card(h) for h in chosen], "없는_이름": [n for n in names or [] if n not in found], "전체_개수": len(hobbies)}
 
 
 def grouped_list(me: dict) -> dict:
@@ -340,30 +362,44 @@ def update_my_list(add: list[ListedHobby] | None = None, remove: list[str] | Non
     }
 
 
-def save_download(memo: str) -> Path:
+def save_download(memo: str, kind: str) -> Path:
     """메모를 다운로드 폴더에 저장한다. 같은 이름이 있으면 덮어쓰지 않고 번호를 붙인다."""
     folder = Path.home() / "Downloads"
     folder.mkdir(exist_ok=True)
     name = f"내_취미_메모_{date.today()}"
-    path, n = folder / f"{name}.txt", 2
+    path, n = folder / f"{name}.{kind}", 2
     while path.exists():
-        path, n = folder / f"{name}_{n}.txt", n + 1
-    path.write_text(memo, encoding="utf-8")
+        path, n = folder / f"{name}_{n}.{kind}", n + 1
+    if kind == "jpg":
+        from memo_image import draw_memo  # 그림이 필요할 때만 불러온다. 없어도 다른 도구는 쓸 수 있다.
+
+        draw_memo(memo, path)
+    else:
+        path.write_text(memo, encoding="utf-8")
     return path
 
 
 @server.tool()
-def make_memo(download: bool = False) -> dict:
-    """저장된 내 취미, 성향, 시간, 예산을 메모지 한 장으로 정리해 파일로 만들고 내용을 돌려준다.
+def make_memo(download: list[Literal["txt", "jpg"]] | None = None) -> dict:
+    """저장된 내 취미, 성향, 시간, 예산을 메모지 한 장으로 정리해 내용을 돌려주고, 원하면 다운로드 폴더에 저장한다.
 
     사용자가 메모지로 보고 싶다고 하거나, 내 취미를 정리해 달라고 하거나, 저장된 정보를 지우기 전에 쓴다.
-    추천과 목록 담기가 끝나면 "메모지로 보시거나 다운로드하시겠어요?"라고 한 번 묻는다.
-    download: 사용자가 다운로드나 파일 저장을 원하면 true. 다운로드 폴더에도 저장한다. 이 파일은 정보를 전부 지워도 남는다.
-    결과의 "메모"를 바꾸지 말고 그대로 보여 주고, 파일 위치를 알려 준다.
+    추천과 목록 담기가 끝나면 "메모지를 다운로드하시겠어요? (1) 글 파일 txt (2) 그림 jpg (3) 둘 다 (4) 괜찮아요"라고 한 번 묻는다.
+    download: 사용자가 고른 형식. 예: ["txt"], ["jpg"], ["txt", "jpg"]. 보기만 하면 비운다. 고르기 전에 마음대로 저장하지 않는다.
+      다운로드한 파일은 저장된 정보를 전부 지워도 남는다. 휴대폰으로 보낼 때는 jpg를 권한다.
+    결과의 "메모"를 바꾸지 말고 그대로 보여 주고, 다운로드한 위치를 알려 준다. "못_만든_것"이 있으면 이유를 알려 준다.
     """
     memo = write_memo(load())
     MEMO.write_text(memo, encoding="utf-8")
-    return {"메모": memo, "파일": str(MEMO), "다운로드": str(save_download(memo)) if download else ""}
+    saved, failed = [], {}
+    for kind in dict.fromkeys(download or []):
+        try:
+            saved.append(str(save_download(memo, kind)))
+        except ImportError:
+            failed[kind] = "그림 만드는 라이브러리(pillow)가 없다. requirements.txt를 다시 설치한다."
+        except OSError as error:
+            failed[kind] = str(error)
+    return {"메모": memo, "파일": str(MEMO), "다운로드": saved, "못_만든_것": failed}
 
 
 if __name__ == "__main__":

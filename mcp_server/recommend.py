@@ -21,12 +21,27 @@ def read_csv(name: str) -> list[dict]:
         return list(csv.DictReader(file))
 
 
+def emoji_for(name: str) -> str:
+    """취미에 어울리는 이모지. 목록에 없는 취미는 이름에 든 낱말로 찾고, 그래도 없으면 풍선을 준다."""
+    table = {h["이름"]: h["이모지"] for h in read_csv("hobbies.csv")}
+    words = {"카페": "☕", "다이어리": "📔", "일기": "📝", "여행": "🎒", "게임": "🎮", "운동": "💪", "음악": "🎧", "영화": "🎬", "그림": "🎨", "사진": "📷", "책": "📚"}
+    near = [e for n, e in table.items() if len(n) > 1 and n in name] + [e for word, e in words.items() if word in name]
+    return table.get(name) or (near[0] if near else "🎈")
+
+
 def tags(hobby: dict) -> list[str]:
     return hobby["세부취향"].split(";")
 
 
 def shared(a: list[str], b: list[str]) -> list[str]:
     return [x for x in a if x in b]
+
+
+def card(hobby: dict) -> dict:
+    """INDEX 카드 한 장에 적을 내용"""
+    same = ["번호", "이름", "이모지", "대분류", "난이도", "설명", "장소", "실내외", "함께", "정적동적", "준비물", "시작방법", "주의"]
+    numbers = ["1회최소시간_분", "시작비용_만원", "월비용_만원"]
+    return {k: hobby[k] for k in same} | {k: int(hobby[k]) for k in numbers} | {"자격증": [c for c in hobby["자격증"].split(";") if c]}
 
 
 def traits(hobby: dict) -> list[str]:
@@ -151,6 +166,8 @@ def blocked_by(hobby: dict, me: dict) -> str | None:
         return "시작 예산 초과"
     if me.get("place_range") and PLACES.index(hobby["장소"]) > PLACES.index(me["place_range"]):
         return "이동 범위 밖"
+    if me.get("indoor") in ("실내", "실외") and hobby["실내외"] not in (me["indoor"], "둘다"):
+        return f"{me['indoor']}에서 하기 어려움"
     if me.get("certificate") == "자격증만" and not hobby["자격증"]:
         return "관련 자격증 없음"
     if has_own_company(hobby, me):
@@ -207,7 +224,7 @@ def recommend(me: dict, category: str | None = None, tastes: list[str] | None = 
 
         # 2단계. 스타일과 의견에 맞을수록 점수를 준다.
         score, reasons = 0, []
-        hit = shared(tastes or [], tags(hobby))
+        hit = shared(tastes or [], traits(hobby))
         if hit:
             score += 2 * len(hit)
             reasons.append("취향: " + ", ".join(hit))
@@ -259,24 +276,18 @@ def recommend(me: dict, category: str | None = None, tastes: list[str] | None = 
                 reasons.append(f"별로였던 {x['이름']}와(과) 비슷해 감점")
                 break
 
-        result.append({
-            "이름": hobby["이름"], "대분류": hobby["대분류"], "난이도": hobby["난이도"], "설명": hobby["설명"], "점수": score, "이유": reasons,
-            "할_수_있는_때": possible_days(hobby, me), "장소": hobby["장소"], "함께": hobby["함께"], "정적동적": hobby["정적동적"],
-            "1회최소시간_분": int(hobby["1회최소시간_분"]), "시작비용_만원": int(hobby["시작비용_만원"]),
-            "월비용_만원": int(hobby["월비용_만원"]), "주의": hobby["주의"],
-            "자격증": [c for c in hobby["자격증"].split(";") if c],
-        })
+        result.append(card(hobby) | {"점수": score, "이유": reasons, "할_수_있는_때": possible_days(hobby, me)})
     result.sort(key=lambda r: -r["점수"])
     return {"추천": result[:limit], "조건에_맞는_취미_수": len(result), "제외": excluded, "짐작한_스타일": guess}
 
 
-def recommend_groups(me: dict, size: int = 3) -> dict:
+def recommend_groups(me: dict, size: int = 3, tastes: list[str] | None = None) -> dict:
     """추천을 성격이 다른 묶음으로 나눈다. 사용자가 비교해서 고를 수 있게 한다."""
     names = [h["name"] for h in me.get("hobbies") or [] if h.get("feeling") != "별로"]
     fields = {h["대분류"] for h in read_csv("hobbies.csv") if h["이름"] in names}
     want = me.get("direction") or "둘다"
-    close = recommend(me | {"direction": "이어지는것"}, limit=999)
-    fresh = recommend(me | {"direction": "새로운것"}, limit=999)
+    close = recommend(me | {"direction": "이어지는것"}, tastes=tastes, limit=999)
+    fresh = recommend(me | {"direction": "새로운것"}, tastes=tastes, limit=999)
 
     signs = ("이어짐", "비슷한 점", "좋았던 점")
     similar = [h for h in close["추천"] if any(sign in why for why in h["이유"] for sign in signs)]

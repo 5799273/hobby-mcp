@@ -27,7 +27,7 @@ RULES = """너는 취미 추천 도우미다. 친근하지만 예의 있는 존�
 4. 네 단계를 다 묻거나 사용자가 그만 묻고 추천해 달라고 하면 recommend_hobbies의 결과로만 추천한다.
    묶음마다 취미와 이유를 보여 주고, 마음에 드는 것을 번호로 고르게 한다.
 5. 고른 취미를 자세히 알려 준 뒤 update_my_list로 하는중, 해보고싶음, 추천받음을 구분해 담는다.
-6. 메모지로 보고 싶다고 하면 make_memo를 쓰고, 메모를 그대로 보여 준다. 다운로드를 원하면 download를 true로 한다."""
+6. 메모지로 보고 싶다고 하면 make_memo를 쓰고, 메모를 그대로 보여 준다. 다운로드를 원하면 txt, jpg, 둘 다 중에 고르게 하고 download에 넣는다."""
 
 WELCOME_BACK = "다시 만나서 반갑습니다! 지난번에 알려 주신 정보가 저장되어 있어요. 어떻게 도와드릴까요?"
 # 화면에 보여 줄 말, AI에게 알려 줄 뜻
@@ -46,9 +46,35 @@ async def call(mcp: Client, name: str, **arguments) -> dict:
 
 
 def show_file(path: str) -> None:
-    """Windows에서는 메모장으로 연다. 다른 컴퓨터에서는 화면에 나온 내용과 파일 위치를 본다."""
-    if sys.platform == "win32" and not os.getenv("NO_NOTEPAD"):
-        subprocess.Popen(["notepad.exe", path])
+    """다운로드한 파일을 바로 열어 보여 준다. 열 수 없는 컴퓨터에서는 화면에 나온 위치를 본다."""
+    if os.getenv("NO_OPEN"):
+        return
+    if sys.platform == "win32":
+        os.startfile(path)
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", path])
+
+
+async def finish(mcp: Client) -> None:
+    """끝내기 전에 메모지를 보여 주고 다운로드할지, 입력한 정보를 지울지 묻는다. AI 없이 도구를 바로 부른다."""
+    memo = await call(mcp, "make_memo")
+    print(f"\n{memo['메모']}")
+    print("메모지를 다운로드하시겠어요?\n  1. 글 파일 (txt)\n  2. 그림 (jpg, 휴대폰으로 보내기 좋아요)\n  3. 둘 다\n  4. 괜찮아요")
+    kinds = {"1": ["txt"], "2": ["jpg"], "3": ["txt", "jpg"]}.get(input("나: ").strip()[:1])
+    if kinds:
+        result = await call(mcp, "make_memo", download=kinds)
+        for path in result["다운로드"]:
+            print(f"다운로드했어요: {path}")
+            show_file(path)
+        for kind, why in result["못_만든_것"].items():
+            print(f"{kind} 파일은 만들지 못했어요: {why}")
+        if result["못_만든_것"]:
+            return  # 다운로드가 안 됐으면 지울지 묻지 않는다
+
+    print("\n입력한 정보는 어떻게 할까요?\n  1. 다음에도 쓰게 남겨 두기\n  2. 모두 지우기 (되돌릴 수 없어요)")
+    if input("나: ").strip()[:1] == "2":
+        await call(mcp, "save_profile", forget=["전부"])
+        print("입력한 정보와 취미 목록을 모두 지웠어요. 다운로드한 파일은 남아 있어요.")
 
 
 async def open_talk(mcp: Client) -> tuple[str, str]:
@@ -122,20 +148,8 @@ async def main() -> None:
                 print(f"\nAI 서버가 오류를 보냈어요 ({error.status_code}): {error.message}")
                 return
 
-        # 5. 끝내기 전에 메모지로 볼 수 있게 한다. AI 없이 도구를 바로 부른다.
-        print("\n대화를 마칠게요.\n  1. 메모지에서 내 취미 보기\n  2. 메모지 다운로드하기"
-              "\n  3. 메모지를 다운로드하고, 입력한 정보 모두 지우기 (되돌릴 수 없어요)\n  4. 그냥 끝내기")
-        choice = input("나: ").strip()[:1]
-        if choice == "1":
-            memo = await call(mcp, "make_memo")
-            print(f"\n{memo['메모']}\n메모 파일: {memo['파일']}")
-            show_file(memo["파일"])
-        elif choice in ("2", "3"):
-            memo = await call(mcp, "make_memo", download=True)
-            print(f"\n다운로드했어요: {memo['다운로드']}")
-            if choice == "3":  # 다운로드가 된 다음에만 지운다
-                await call(mcp, "save_profile", forget=["전부"])
-                print("입력한 정보와 취미 목록을 모두 지웠어요. 다운로드한 메모지만 남아 있어요.")
+        # 5. 메모지를 다운로드할지 묻고 끝낸다
+        await finish(mcp)
         print("\n이용해 주셔서 고맙습니다. 즐거운 취미 생활 하세요!")
 
 

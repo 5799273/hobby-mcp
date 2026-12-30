@@ -11,7 +11,7 @@ from pathlib import Path
 from mcp import Client, StdioServerParameters
 
 SOURCE = Path(__file__).resolve().parent / "mcp_server"
-TOOLS = {"get_questions", "save_profile", "recommend_hobbies", "update_my_list", "make_memo"}
+TOOLS = {"get_questions", "save_profile", "recommend_hobbies", "update_my_list", "make_memo", "get_cards"}
 INNER = {"name", "feeling", "liked", "disliked", "comment", "when", "company", "energy", "place", "days", "time_of_day", "minutes"}
 
 
@@ -47,6 +47,20 @@ async def check_tools(mcp, rec):
             assert len(one["선택지"]) <= 4 and one["질문"] in q["작성양식"]
             used = set(re.findall(r"[a-z_]{4,}", one["저장하는법"])) - {"category", "recommend_hobbies", "doing", "true"}
             assert used - INNER <= fields, used  # 저장하는 법에 적힌 항목이 정말 있는가
+
+
+async def check_cards(start):
+    """INDEX 카드 꺼내기와 실내 조건"""
+    async with Client(start) as mcp:
+        r = await call(mcp, "get_cards", names=["도예", "없는취미"])
+        assert [c["이름"] for c in r["카드"]] == ["도예"] and r["없는_이름"] == ["없는취미"]
+        everything = (await call(mcp, "get_cards", count=r["전체_개수"]))["카드"]
+        assert len({c["번호"] for c in everything}) == len(everything) == r["전체_개수"]
+        assert all(c["준비물"] and c["시작방법"] and c["실내외"] in {"실내", "실외", "둘다"} for c in everything)
+        await call(mcp, "save_profile", indoor="실내")
+        r = await call(mcp, "recommend_hobbies", without_questions=True, limit=12)
+        assert names(r) and all(h["실내외"] != "실외" for group in r["묶음"] for h in group["추천"])
+        await call(mcp, "save_profile", forget=["전부"])
 
 
 async def check_flow(start):
@@ -176,6 +190,7 @@ async def main() -> None:
         async with Client(start) as mcp:
             await check_tools(mcp, rec)
         await check_wrong_input(start, folder)
+        await check_cards(start)
         await check_flow(start)
         check_cases(rec)
     print("\n모든 확인 통과")
