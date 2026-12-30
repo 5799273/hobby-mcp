@@ -9,14 +9,17 @@ from mcp.server.mcpserver import MCPServer
 from typing_extensions import TypedDict
 
 import recommend as rec
+from memo import write_memo
 
 PROFILE = Path(__file__).resolve().parent / "my_profile.json"
+MEMO = Path(__file__).resolve().parent.parent / "내_취미_메모.txt"
 
 server = MCPServer(
     "hobby-recommender",
     instructions=(
         "취미를 추천할 때의 순서: get_questions로 한 단계씩 묻고 save_profile로 저장한다 -> recommend_hobbies로 여러 묶음을 보여 준다 "
-        "-> 사용자가 고른 것을 자세히 설명한다 -> update_my_list로 하는중, 해보고싶음, 추천받음을 구분해 목록에 담는다."
+        "-> 사용자가 고른 것을 자세히 설명한다 -> update_my_list로 하는중, 해보고싶음, 추천받음을 구분해 목록에 담는다 "
+        "-> 끝나면 make_memo로 메모지에 정리해 드릴지 묻는다."
     ),
 )
 
@@ -60,6 +63,15 @@ STEPS = {
 }
 
 
+# 처음 만난 사용자에게 건네는 말. 챗봇도 켜지자마자 이 말을 보여 준다.
+GREETING = """안녕하세요, 반갑습니다! 저는 취미 추천 도우미예요.
+평소 취미와 선호하시는 점을 바탕으로, 잘 맞는 취미를 추천해 드릴게요.
+
+먼저 지금 하고 계시거나 해 보신 취미를 한두 가지 말씀해 주시겠어요?
+좋아하는 이유나 즐거웠던 순간도 함께 적어 주시면, 더 잘 맞는 취미를 찾아 드릴 수 있어요.
+(예: 독서요. 조용히 이야기에 빠져드는 순간이 좋은데, 혼자라 가끔 심심해요.)"""
+
+
 def load() -> dict:
     return json.loads(PROFILE.read_text(encoding="utf-8")) if PROFILE.exists() else {}
 
@@ -83,6 +95,9 @@ def get_questions(step: Literal[1, 2, 3, 4, 5] | None = None) -> dict:
     사용자가 취미 추천을 원하는데 저장된 정보가 없거나 부족할 때, 또는 정보를 입력하거나 고치고 싶어 할 때 먼저 쓴다.
     "편하게 말해 주세요"라고만 하지 말고, 반드시 이 질문지로 묻는다.
     step을 넣지 않으면 아직 답하지 않은 첫 단계를 준다.
+
+    말투는 친근하지만 예의 있는 존댓말로 한다. 답을 들으면 한 문장으로 짧게 공감하고 다음을 묻는다.
+    1단계를 처음 물을 때는 결과의 "시작말"을 그대로 먼저 건넨다. 시작말에는 1단계의 앞 질문 두 개가 들어 있다.
 
     묻는 방법:
     1. 한 번에 한 단계만 묻는다. 질문과 선택지는 바꾸지 않는다.
@@ -109,6 +124,7 @@ def get_questions(step: Literal[1, 2, 3, 4, 5] | None = None) -> dict:
         form.append("   답: ")
     return {
         "단계": step,
+        "시작말": GREETING if step == 1 else "",
         "주제": rows[0]["주제"],
         "질문": [{"질문": q["질문"], "선택지": q["선택지"].split(";"), "저장하는법": q["저장하는법"]} for q in rows],
         "작성양식": "\n".join(form),
@@ -160,7 +176,9 @@ def save_profile(
       liked와 disliked에는 그 뜻에 맞는 아래 특징 낱말만 넣는다. 맞는 낱말이 없으면 comment에만 적는다.
       예: "뜨개질은 만드는 건 좋은데 혼자라 심심해" -> liked ["손으로만들기"], disliked ["혼자"]
     - forget: 지울 항목 이름이나 취미 이름. ["답변"]이면 질문지 답만 지우고 내 취미 목록은 남긴다.
-      ["전부"]면 취미 목록까지 모두 지운다. 되돌릴 수 없으니 먼저 목록까지 지워도 되는지 확인한다.
+      ["전부"]면 취미 목록과 메모지까지 모두 지운다. 되돌릴 수 없으니 먼저 목록까지 지워도 되는지 확인한다.
+      본인이 지우는 것이면 지우기 전에 메모지를 다운로드해 둘지 묻고, 원하면 make_memo의 download를 true로 한다.
+      다른 사람이라고 하면 저장된 내용을 보여 주지 않고 바로 지운다.
       처음부터 다시 하고 싶다고 하면 답변만 지울지 전부 지울지 묻는다. 다른 사람이 쓰려고 한다면 전부 지우기를 권한다.
 
     특징 낱말: 정적 동적 쉬움 어려움 흔함 드묾 혼자 같이 비용부담 시간부담 이동부담
@@ -186,6 +204,7 @@ def save_profile(
     if "전부" in (forget or []):
         me = {}
         PROFILE.unlink(missing_ok=True)
+        MEMO.unlink(missing_ok=True)
     if "답변" in (forget or []):
         me = {"my_list": me["my_list"]} if me.get("my_list") else {}
     for name in forget or []:
@@ -205,8 +224,10 @@ def save_profile(
         store(me)
 
     names = {h["이름"] for h in rec.read_csv("hobbies.csv")}
+    ask = "시간을 말했지만 free_slots가 없어 시간으로 거르지 못한다. 요일, 시간대, 한 번에 쓸 수 있는 시간을 묻고 저장한다."
     return {
         "결과": "저장함",
+        "더_확인할_것": ask if me.get("time_note") and not me.get("free_slots") else "",
         "저장된_정보": me,
         "목록에_없는_취미": [h["name"] for h in me.get("hobbies", []) if h["name"] not in names],
         "답하지_않은_단계": steps_left(me),
@@ -317,6 +338,32 @@ def update_my_list(add: list[ListedHobby] | None = None, remove: list[str] | Non
         "데이터에_없는_이름": [h["name"] for h in add or [] if h["name"] not in names],
         "목록에_없어서_못_뺀_것": missing,
     }
+
+
+def save_download(memo: str) -> Path:
+    """메모를 다운로드 폴더에 저장한다. 같은 이름이 있으면 덮어쓰지 않고 번호를 붙인다."""
+    folder = Path.home() / "Downloads"
+    folder.mkdir(exist_ok=True)
+    name = f"내_취미_메모_{date.today()}"
+    path, n = folder / f"{name}.txt", 2
+    while path.exists():
+        path, n = folder / f"{name}_{n}.txt", n + 1
+    path.write_text(memo, encoding="utf-8")
+    return path
+
+
+@server.tool()
+def make_memo(download: bool = False) -> dict:
+    """저장된 내 취미, 성향, 시간, 예산을 메모지 한 장으로 정리해 파일로 만들고 내용을 돌려준다.
+
+    사용자가 메모지로 보고 싶다고 하거나, 내 취미를 정리해 달라고 하거나, 저장된 정보를 지우기 전에 쓴다.
+    추천과 목록 담기가 끝나면 "메모지로 보시거나 다운로드하시겠어요?"라고 한 번 묻는다.
+    download: 사용자가 다운로드나 파일 저장을 원하면 true. 다운로드 폴더에도 저장한다. 이 파일은 정보를 전부 지워도 남는다.
+    결과의 "메모"를 바꾸지 말고 그대로 보여 주고, 파일 위치를 알려 준다.
+    """
+    memo = write_memo(load())
+    MEMO.write_text(memo, encoding="utf-8")
+    return {"메모": memo, "파일": str(MEMO), "다운로드": str(save_download(memo)) if download else ""}
 
 
 if __name__ == "__main__":

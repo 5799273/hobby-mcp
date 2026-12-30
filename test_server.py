@@ -11,7 +11,7 @@ from pathlib import Path
 from mcp import Client, StdioServerParameters
 
 SOURCE = Path(__file__).resolve().parent / "mcp_server"
-TOOLS = {"get_questions", "save_profile", "recommend_hobbies", "update_my_list"}
+TOOLS = {"get_questions", "save_profile", "recommend_hobbies", "update_my_list", "make_memo"}
 INNER = {"name", "feeling", "liked", "disliked", "comment", "when", "company", "energy", "place", "days", "time_of_day", "minutes"}
 
 
@@ -125,6 +125,10 @@ async def check_flow(start):
         assert isinstance(await call(mcp, "update_my_list", add=[{"name": a, "status": "모름"}]), str)
 
     async with Client(start) as mcp:
+        memo = await call(mcp, "make_memo")
+        print("\n" + memo["메모"])
+        assert why in memo["메모"] and note in memo["메모"] and "캠핑" in memo["메모"] and "5만 원" in memo["메모"]
+        assert Path(memo["파일"]).read_text(encoding="utf-8") == memo["메모"]
         assert (await call(mcp, "update_my_list"))["내_취미_목록"]["해보고_싶은_취미"] == ["캠핑"]
         r = await call(mcp, "save_profile", forget=["my_list"])
         assert len(r["저장된_정보"]["my_list"]) == 4
@@ -133,6 +137,8 @@ async def check_flow(start):
         assert "안내" in await call(mcp, "recommend_hobbies")
         r = await call(mcp, "save_profile", forget=["전부"])  # 전부 지우면 파일도 남지 않는다
         assert r["저장된_정보"] == {} and not (Path(start.args[0]).parent / "my_profile.json").exists()
+        assert not Path(memo["파일"]).exists()  # 메모지에도 남지 않는다
+        assert "아직 저장된 내용이 없어요" in (await call(mcp, "make_memo"))["메모"]
         assert not any((await call(mcp, "update_my_list"))["내_취미_목록"].values())
 
 
