@@ -159,6 +159,12 @@ dt{color:var(--soft)}
 .row strong,.row b,.row .note{display:block}
 .row b{font-size:13px;color:var(--point)}
 .saves{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:420px;margin-top:14px}
+.voice{border-top:1px solid var(--ink);margin-top:44px;padding-top:22px}
+.voice p span{display:block}
+.voice .key{min-width:200px;margin-top:14px;padding:13px 24px}
+.tells{display:grid;gap:10px;margin:20px 0 14px}.card:has(.tells) h2{margin-top:20px}
+.tells .btn{padding:16px 14px}
+.tells .btn span{display:block;margin-top:2px;font-size:14px;font-weight:400;color:var(--soft)}
 .saves.share{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));max-width:560px}
 .share .note{grid-column:1/-1;margin:0}
 .share .note input{display:block;width:100%;margin-top:8px;padding:10px;border:1px solid #8b857b;background:var(--paper)}
@@ -870,8 +876,21 @@ function list() {
       return b;
     }))),
     el("div", {className: "saves share"}, keepResult(), button("친구에게 링크 공유하기 ↗", () => invite(said), "btn"), said)), el("div", {className: "after"}), el("div", {className: "shelf"},
-    el("div", {className: "under", style: "justify-content:flex-start"}, button("자판기로 돌아가기", home, "link"))));
+    el("div", {className: "under", style: "justify-content:flex-start"}, button("자판기로 돌아가기", home, "link")),
+    feedback().length ? el("div", {className: "voice"}, el("p", {}, el("span", {}, "취미를 찾는 과정은 즐거우셨나요?"), el("span", {}, "당신의 아이디어로 더 좋은 취미 자판기를 만들어 주세요.")), button("피드백 남기기", async () => tellUs())) : null));
   below();
+}
+// 피드백은 이 서비스가 받지 않고 바깥 설문을 새 창으로 연다. 적은 답변이나 추천 결과는 보내지 않는다. 주소는 site.json에 있다.
+const feedback = () => [["취미 추가 요청하기", "자판기에 새롭게 담고 싶은 취미를 알려주세요.", "hobby"], ["사용 후기 남기기", "좋았던 점, 아쉬웠던 점, 새로운 아이디어를 들려주세요.", "opinion"]]
+  .map(([name, about, key]) => ({name, about, href: document.querySelector(`meta[name="feedback-${key}"]`)?.content})).filter(x => x.href);
+function tellUs() {
+  const close = el("button", {type: "button"}, "닫기");
+  close.onclick = () => dialog.close();
+  dialog.ariaLabel = "피드백 남기기";
+  dialog.replaceChildren(el("div", {className: "card"}, el("div", {className: "top"}, el("span", {className: "latin"}, "INDEX : HOBBY"), close), heading("피드백 남기기"),
+    el("div", {className: "tells"}, ...feedback().map(x => el("a", {className: "btn", href: x.href, target: "_blank", rel: "noopener"}, `${x.name} ↗`, el("span", {}, x.about))))));
+  dialog.showModal();
+  dialog.scrollTop = 0;
 }
 // 추천 중 먼저 나오는 세 가지를 A4 가로 포스터 한 장으로 받는다. 화면에 보이는 그림이 곧 저장되는 파일이다. 서버에는 남지 않는다.
 function keepResult() {
@@ -944,6 +963,7 @@ function openCard(h) {
   const close = el("button", {type: "button"}, "닫기"), pic = picture(h);
   close.onclick = () => dialog.close();
   pic.className = "pic";
+  dialog.ariaLabel = "INDEX 카드";
   dialog.replaceChildren(el("div", {className: "card"},
     el("div", {className: "top"}, el("span", {className: "latin"}, `INDEX ${h["번호"]}`), close), pic, heading(name), el("p", {}, h["설명"]),
     el("dl", {}, ...rows.filter(Boolean).flatMap(([k, v]) => [el("dt", {}, k), el("dd", {style: "white-space:pre-line"}, v)])),

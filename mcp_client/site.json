@@ -3,5 +3,8 @@
   "주소": "https://hobby-mcp.vercel.app",
   "공유제목": "2027년, 나는 무엇을 좋아하게 될까?",
   "공유설명": "당신의 취향에 어울리는 새로운 취미를 발견해 보세요.",
-  "그림판": 1
+  "그림판": 1,
+  "피드백설명": "피드백 남기기를 눌렀을 때 열 설문 주소. https://로 시작해야 하고, 비워 두면 그 버튼이 보이지 않는다.",
+  "취미신청": "https://docs.google.com/forms/d/e/1FAIpQLSd6YNyhtZx1Sa2-tzpCIVexv-dgCpoem_W4FU7SQ4MmVOxMRQ/viewform",
+  "의견": "https://docs.google.com/forms/d/e/1FAIpQLSfyCWP895LdTzqKTCZcZ_DsJBqx3EiEtOj5AM7Tzgvpnx7mDQ/viewform"
 }

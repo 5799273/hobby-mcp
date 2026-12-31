@@ -9,7 +9,8 @@ import httpx2 as httpx
 from PIL import Image
 
 from app import app
-from mcp_client.poster import RANKS
+from mcp_client.poster import RANKS, SITE
+from mcp_client.web import page_text
 
 HERE = Path(__file__).resolve().parent
 
@@ -35,6 +36,11 @@ async def main():
         text = (await web.get("/")).text
         assert all(color in text for color in RANKS)  # 화면의 번호 탭과 포스터의 순위 탭은 같은 색이다
         assert not any(word in text for word in ("지금 조건에는 걸려요", "걸리는 점이 있어요", "지금 조건으로 할 수 있어요"))  # 희망 취미를 할 수 있는지 단정하지 않는다
+        kept = {key: SITE[key] for key in ("취미신청", "의견")}
+        SITE.update({"취미신청": "https://example.com/form?a=1&b=2", "의견": "javascript:alert(1)"})  # 설문 주소는 https만 넣는다
+        text = page_text()
+        SITE.update(kept)
+        assert '<meta name="feedback-hobby" content="https://example.com/form?a=1&amp;b=2">' in text and '<meta name="feedback-opinion"' not in text
         assert (await web.get("/object/069.webp")).status_code == 200
         a, b = Visitor(web), Visitor(web)
 

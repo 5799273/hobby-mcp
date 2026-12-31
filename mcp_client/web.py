@@ -63,6 +63,7 @@ def page_text() -> str:
             "og:image": f"{address}/og.jpg?v={SITE['그림판']}", "og:image:width": "1200", "og:image:height": "630", "og:image:alt": "INDEX : HOBBY 취미 자판기"}
     lines = [f'<meta name="description" content="{html.escape(about)}">', '<meta name="twitter:card" content="summary_large_image">']
     lines += [f'<meta property="{name}" content="{html.escape(value)}">' for name, value in tags.items()]
+    lines += [f'<meta name="{name}" content="{html.escape(SITE[key])}">' for name, key in (("feedback-hobby", "취미신청"), ("feedback-opinion", "의견")) if SITE[key].startswith("https://")]
     return (HERE / "web.html").read_text(encoding="utf-8").replace("<!--공유 정보-->", "\n".join(lines), 1)
 
 
