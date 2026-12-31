@@ -36,6 +36,12 @@ write(sheet, "YOU", BOLD, 236, x, y + 375 * Z, -0.065)
 x, y, *_ = PLACES["slogan"]
 write(sheet, "Something", SCRIPT, 96, x, y + 80 * Z, 0)
 write(sheet, "you might love.", SCRIPT, 96, x + 118 * Z, y + 166 * Z, 0)
+x, y, *_ = PLACES["logo"]
+write(sheet, "INDEX : YOU", BOLD, 66, x, y + 58 * Z, -0.045)
+x, y, *_ = PLACES["motto"]
+write(sheet, "Something you might love.", SCRIPT, 42, x, y + 42 * Z, 0)
+x, y, *_ = PLACES["brand"]
+write(sheet, "INDEX : HOBBY", BOLD, 26, x, y + 26 * Z, -0.01)
 for n, row in enumerate(words().values()):
     word, number = tags(n)
     for k, line in enumerate(row["영문"].split("/")):

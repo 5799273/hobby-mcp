@@ -36,6 +36,7 @@ from memo_image import OBJECTS, draw_memo  # noqa: E402
 from recommend import read_csv, traits  # noqa: E402
 
 sys.path.append(str(HERE.parent))
+from mcp_client import taste  # noqa: E402
 from mcp_client.poster import SITE  # noqa: E402
 from shop import routes as shop  # noqa: E402
 from shop.db import Database  # noqa: E402
@@ -99,8 +100,8 @@ async def forget(request: Request) -> Response:
 async def opinion(request: Request) -> Response:
     """하고 있거나 그만둔 취미가 어땠는지 저장한다. 아쉬운 점만 있으면 별로였던 것으로 본다."""
     body = await request.json()
-    hobby = {key: body[key] for key in ("name", "comment", "liked", "disliked") if body.get(key)}
-    hobby["feeling"] = "별로" if body.get("disliked") and not body.get("liked") else "좋음"
+    hobby = {key: body[key] for key in ("name", "comment", "liked", "disliked", "wanted") if body.get(key)}
+    hobby["feeling"] = "별로" if (body.get("whole") or body.get("disliked") and not body.get("liked") and not body.get("wanted")) else "좋음"
     await call(request, "save_profile", hobbies=[hobby])
     return JSONResponse({"ok": True})
 
@@ -117,8 +118,12 @@ async def recommend(request: Request) -> Response:
     mine = await call(request, "update_my_list")
     if body.get("category"):  # 칸을 채우려고 안 맞는 취미까지 넣지 않는다
         result["묶음"][0]["추천"] = [h for h in result["묶음"][0]["추천"] if h["점수"] >= 0]
+    groups = [g for g in result["묶음"] if g["추천"]]
+    # 포스터에는 화면에 먼저 나오는 첫 묶음의 세 가지까지만 넣는다. 모자라도 다른 묶음에서 채우지 않는다. 한 번 정한 것을 화면과 저장에 함께 쓴다.
+    numbers = [h["번호"] for h in groups[0]["추천"]][:taste.COUNT] if groups else []
+    me = (await call(request, "get_questions"))["이미_저장된_정보"] or {}
     return JSONResponse({
-        "groups": [g for g in result["묶음"] if g["추천"]], "excluded": result["제외"], "wishes": result["해보고_싶은_취미"],
+        "groups": groups, "poster": {"items": [{"번호": n} for n in numbers]} | taste.choose(me, numbers, result.get("응답", "취향")), "excluded": result["제외"], "wishes": result["해보고_싶은_취미"],
         "note": result["시간_특이사항"], "mine": mine["내_취미_목록"],
     })
 

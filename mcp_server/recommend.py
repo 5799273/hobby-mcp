@@ -1,7 +1,9 @@
 """취미 추천 계산. 할 수 없는 취미를 거르고, 남은 취미에 점수를 매긴다."""
 
 import csv
+import random
 from collections import Counter
+from functools import cache
 from pathlib import Path
 
 FOLDER = Path(__file__).resolve().parent
@@ -59,10 +61,16 @@ def card(hobby: dict) -> dict:
     return {k: hobby[k] for k in same} | {k: int(hobby[k]) for k in numbers} | {"자격증": [c for c in hobby["자격증"].split(";") if c]}
 
 
+@cache
+def views() -> list[tuple[str, set[str]]]:
+    """공간이나 물건을 보고 즐기는 특징. 만드는 특징과 섞이지 않게 hobby_views.csv에 따로 적는다."""
+    return [(row["특징"], set(row["번호"].split(";"))) for row in read_csv("hobby_views.csv")]
+
+
 def traits(hobby: dict) -> list[str]:
-    """좋은 점, 싫은 점에 쓸 수 있는 특징. 세부취향에 스타일과 부담을 더한 것."""
+    """좋은 점, 싫은 점에 쓸 수 있는 특징. 세부취향에 보는 즐거움, 스타일, 부담을 더한 것."""
     style = [hobby["정적동적"], hobby["난이도"], hobby["흔함"], hobby["함께"]]
-    result = tags(hobby) + [x for x in style if x not in ("중간", "보통", "둘다")]
+    result = tags(hobby) + [name for name, numbers in views() if hobby["번호"] in numbers] + [x for x in style if x not in ("중간", "보통", "둘다")]
     if int(hobby["월비용_만원"]) >= 10 or int(hobby["시작비용_만원"]) >= 20:
         result.append("비용부담")
     if int(hobby["1회최소시간_분"]) >= 180:
@@ -195,11 +203,11 @@ def blocked_by(hobby: dict, me: dict) -> str | None:
 
 
 def guess_style(liked: list[dict], dislikes: dict) -> dict:
-    """좋아하는 취미에서 스타일을 짐작한다. 두 개 이상이고 과반일 때만, 싫다고 한 것은 빼고."""
+    """적어 준 취미에서 스타일을 짐작한다. 두 개 이상이 모두 같을 때만. 일부의 성격을 전체로 넓히지 않고, 싫다고 한 것은 뺀다."""
     guess = {}
     for key in ("energy", "difficulty"):
         top = Counter(h[STYLE[key]] for h in liked).most_common(1)
-        if top and top[0][1] >= 2 and top[0][1] > len(liked) / 2 and top[0][0] not in dislikes:
+        if top and top[0][1] >= 2 and top[0][1] == len(liked) and top[0][0] not in dislikes:
             guess[key] = top[0][0]
     return guess
 
@@ -213,13 +221,15 @@ def recommend(me: dict, category: str | None = None, tastes: list[str] | None = 
     my_list = [h["name"] for h in me.get("my_list") or [] if h["status"] != "추천받음"]
 
     # 의견: 특징 -> 그 의견이 나온 취미. 목록에 없는 취미의 의견도 쓴다.
-    likes, dislikes = {}, {}
+    likes, dislikes, wants = {}, {}, {}
     for c in current:
         for t in c.get("liked") or []:
             likes.setdefault(t, c["name"])
         for t in c.get("disliked") or []:
             dislikes.setdefault(t, c["name"])
-    with_opinion = {c["name"] for c in current if c.get("liked") or c.get("disliked")}
+        for t in c.get("wanted") or []:
+            wants.setdefault(t, c["name"])
+    with_opinion = {c["name"] for c in current if c.get("liked") or c.get("disliked") or c.get("wanted")}
     known = [c for c in current if c["name"] in by_name]
     liked = [by_name[c["name"]] for c in known if c.get("feeling") != "별로"]
     disliked = [by_name[c["name"]] for c in known if c.get("feeling") == "별로"]
@@ -267,6 +277,10 @@ def recommend(me: dict, category: str | None = None, tastes: list[str] | None = 
             if t in mine:
                 score += 2
                 reasons.append(f"{name}에서 좋았던 점: {t}")
+        for t, name in wants.items():  # 좋아한 것이 아니라 해 보고 싶다고 한 것
+            if t in mine and t not in likes:
+                score += 2
+                reasons.append(f"{name} 이야기에서 바라는 점: {t}")
         for t, name in dislikes.items():
             if t in mine:
                 score -= 3
@@ -280,7 +294,7 @@ def recommend(me: dict, category: str | None = None, tastes: list[str] | None = 
         else:
             liked_names = [x["이름"] for x in liked]
             link = next((l for l in links if l["이어지는취미"] == hobby["이름"] and l["취미"] in liked_names), None)
-            if link:
+            if link and not (hobby["대분류"] == "창작" and "손으로만들기" in dislikes):  # 만들기는 싫다고 했으면 보던 것에서 만드는 것으로 잇지 않는다
                 score += 3
                 reasons.append(f"{link['취미']}에서 이어짐: {link['이유']}")
             near = [(x["이름"], shared(tags(x), tags(hobby))) for x in liked if x["이름"] not in with_opinion]
@@ -299,6 +313,27 @@ def recommend(me: dict, category: str | None = None, tastes: list[str] | None = 
     return {"추천": result[:limit], "조건에_맞는_취미_수": len(result), "제외": excluded, "짐작한_스타일": guess}
 
 
+def answered(me: dict, tastes: list[str] | None = None) -> str:
+    """무엇을 답했는가. 취향을 말했으면 "취향", 예산이나 거리 같은 조건만 골랐으면 "조건", 아무것도 없으면 "없음"."""
+    said = [me.get(k) for k in ("energy", "difficulty", "popularity")]
+    if tastes or me.get("hobbies") or me.get("cases") or me.get("direction") == "새로운것" or any(x not in (None, "상관없음") for x in said):
+        return "취향"
+    limits = [me.get(k) for k in ("monthly_budget_comfortable", "monthly_budget_max", "starting_budget_max", "place_range", "life_pattern", "can_take_long_leave")]
+    chosen = [me.get(k) for k in ("indoor", "company", "certificate")]
+    return "조건" if me.get("free_slots") or any(x is not None for x in limits) or any(x not in (None, "상관없음") for x in chosen) else "없음"
+
+
+def pick_best(hobbies: list[dict], size: int) -> list[dict]:
+    """점수가 높은 것부터 뽑는다. 점수가 같을 때만 아직 안 나온 분야를 먼저 뽑고, 그래도 같으면 놓인 차례(INDEX 순서)를 따른다."""
+    left, chosen = list(hobbies), []
+    while left and len(chosen) < size:
+        seen = {h["대분류"] for h in chosen}
+        best = min(left, key=lambda h: (-h["점수"], h["대분류"] in seen))
+        left.remove(best)
+        chosen.append(best)
+    return chosen
+
+
 def recommend_groups(me: dict, size: int = 3, tastes: list[str] | None = None) -> dict:
     """추천을 성격이 다른 묶음으로 나눈다. 사용자가 비교해서 고를 수 있게 한다."""
     names = [h["name"] for h in me.get("hobbies") or [] if h.get("feeling") != "별로"]
@@ -307,11 +342,15 @@ def recommend_groups(me: dict, size: int = 3, tastes: list[str] | None = None) -
     close = recommend(me | {"direction": "이어지는것"}, tastes=tastes, limit=999)
     fresh = recommend(me | {"direction": "새로운것"}, tastes=tastes, limit=999)
 
-    signs = ("이어짐", "비슷한 점", "좋았던 점")
+    signs = ("이어짐", "비슷한 점", "좋았던 점", "바라는 점")
     similar = [h for h in close["추천"] if any(sign in why for why in h["이유"] for sign in signs)]
     different = [h for h in fresh["추천"] if h["대분류"] not in fields]
     rest = different if want == "새로운것" else close["추천"]
     easy = [h for h in rest if h["난이도"] == "쉬움" and h["시작비용_만원"] <= 3 and h["1회최소시간_분"] <= 60]
+
+    kind = answered(me, tastes)
+    if kind == "없음":  # 취향을 모르니 INDEX 순서로 늘 같은 것을 주지 않고, 가볍게 시작할 것 중에서 이번에 한 번 뽑는다
+        random.shuffle(easy)
 
     plans = [("해 보고 싶다고 하신 취미", [h for h in close["추천"] if WISH in h["이유"]])]
     if names and want != "새로운것":
@@ -319,7 +358,7 @@ def recommend_groups(me: dict, size: int = 3, tastes: list[str] | None = None) -
     if names and want != "이어지는것":
         plans.append(("새로운 분야에 도전하는 것", different))
     if not names:
-        plans.append(("내 조건에 잘 맞는 것", close["추천"]))
+        plans.append(("가볍게 시작하는 취미", easy) if kind == "없음" else ("내 조건에 잘 맞는 것", close["추천"]))
     plans.append(("부담 없이 바로 시작할 수 있는 것", easy))
     # "정적인 건 혼자, 동적인 건 같이"처럼 답했는데 한쪽이 위 묶음에 하나도 없으면 따로 보여 준다.
     for case in me.get("cases") or []:
@@ -333,18 +372,13 @@ def recommend_groups(me: dict, size: int = 3, tastes: list[str] | None = None) -
     for title, hobbies in plans:
         if title.startswith(("차분하게", "움직이며")) and hobbies and hobbies[0]["정적동적"] in shown:
             continue
-        # 점수가 0보다 낮은 것은 권하지 않는다. 한 묶음에 같은 분야만 몰리지 않게 분야마다 하나씩 먼저 고른다.
-        left = [h for h in hobbies if h["이름"] not in used and h["점수"] >= 0]
-        seen, picked, later = set(), [], []
-        for h in left:
-            (later if h["대분류"] in seen else picked).append(h)
-            seen.add(h["대분류"])
-        chosen = sorted((picked[:size] + later)[:size], key=lambda h: -h["점수"])
+        # 점수가 0보다 낮은 것은 권하지 않는다
+        chosen = pick_best([h for h in hobbies if h["이름"] not in used and h["점수"] >= 0], size)
         used |= {h["이름"] for h in chosen}
         shown |= {h["정적동적"] for h in chosen}
         if chosen:
             groups.append({"제목": title, "추천": chosen})
-    return {"묶음": groups} | {k: close[k] for k in ("조건에_맞는_취미_수", "제외", "짐작한_스타일")}
+    return {"묶음": groups, "응답": kind} | {k: close[k] for k in ("조건에_맞는_취미_수", "제외", "짐작한_스타일")}
 
 
 def check_wishes(me: dict) -> list[dict]:

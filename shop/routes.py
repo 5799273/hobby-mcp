@@ -17,7 +17,8 @@ from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Respon
 from starlette.routing import Route
 
 from mcp_client.poster import draw_poster
-from mcp_client.result import MOST, draw_result
+from mcp_client import taste
+from mcp_client.result import draw_result
 from mcp_server.recommend import read_csv
 
 from . import mail, settings
@@ -193,14 +194,13 @@ def routes(call) -> list[Route]:
         return Response(picture, media_type="image/jpeg", headers=CACHED | saved)
 
     async def result(request: Request) -> Response:
-        """추천 결과 한 장. 화면에 보이는 것을 받아 그려서 바로 돌려주고 남기지 않는다."""
-        names, items = {h["번호"]: h["이름"] for h in read_csv("hobbies.csv")}, []
-        for item in (await request.json())["items"][:MOST]:
-            title, why = (" ".join(str(item.get(key) or "").split()) for key in ("묶음", "이유"))
-            items.append({"번호": item["번호"], "이름": names[item["번호"]], "묶음": title[:40], "이유": why[:200]})
-        if not items:
+        """추천 결과 포스터. 취미 번호와 정해 둔 문구의 이름표만 받아 그려서 바로 돌려주고 남기지 않는다."""
+        body = await request.json()
+        numbers = [item["번호"] for item in body["items"]][:taste.COUNT]
+        if not numbers or len(set(numbers)) < len(numbers) or not taste.hobbies().keys() >= set(numbers):
             return JSONResponse({"error": "저장할 추천이 없어요."}, status_code=400)
-        return Response(await asyncio.to_thread(draw_result, items), media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+        picture = await asyncio.to_thread(draw_result, numbers, str(body.get("타이틀") or ""), str(body.get("근거") or ""), str(body.get("종류") or "취향"))
+        return Response(picture, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
     def file(name: str, media: str):
         async def send(request: Request) -> Response:

@@ -1,6 +1,7 @@
-"""추천 결과를 A4 가로 JPG 한 장(3508×2480, 300dpi)으로 그린다. 서버에 저장하지 않고 그 자리에서 만들어 돌려준다.
+"""추천 결과 포스터를 A4 가로 JPG 한 장(3508×2480, 300dpi)으로 그린다. 서버에 저장하지 않고 그 자리에서 만들어 돌려준다.
 
-포스터와 같은 제목과 글꼴을 쓴다. 자리 숫자는 1754×1240을 기준으로 적는다. 빠진 취미와 예산은 넣지 않는다.
+취향 타이틀과 해석은 taste.py가 고른 정해 둔 문구이고, 취미 소개는 mcp_server/hobby_notes.csv에 있다.
+자리 숫자는 1754×1240을 기준으로 적는다. 사용자가 적은 글과 예산은 넣지 않는다.
 """
 
 import io
@@ -8,42 +9,49 @@ from functools import cache
 
 from PIL import Image, ImageChops, ImageDraw
 
+from . import taste
 from .poster import INK, PAPER, PLACES, POINT, SANS, SERIF, SITE, SOFT, Z, cut_out, font, grain, tags, types, words
 
-WIDE, HIGH, SIDE, LEFT, GAP = 1754, 1240, 80, 560, 28  # LEFT: 추천이 시작되는 자리
-MOST = 12
+WIDE, HIGH, SIDE, GAP = 1754, 1240, 116, 48
+ASK = "당신의 취향은"
+TITLE, STORY, NAME, NOTE = 70, 28, 35, 27  # 타이틀, 해석, 취미명, 취미 소개의 글자 크기
+FULL = 0.82  # 타이틀은 가로폭의 이만큼까지만 쓴다
+TOP, TALL = 588, 268  # 진열칸의 위쪽 자리와 높이
 
 
-def stamp(sheet: Image.Image, place: tuple[int, ...], wide: float, x: float, y: float, color: str) -> None:
-    """포스터의 글자 그림을 원하는 폭으로 줄여 찍는다"""
+def stamp(sheet: Image.Image, place: tuple[int, ...], x: float, base: float, color: str, wide: float = 0) -> None:
+    """글자 그림을 찍는다. 글자의 아래쪽이 base에 온다."""
     ink = types().crop(place)
-    ink = ink.crop((0, 0, ink.getbbox()[2], ink.height))
-    ink = ink.resize((round(wide * Z), round(ink.height * wide * Z / ink.width)), Image.Resampling.LANCZOS)
-    sheet.paste(color, (round(x * Z), round(y * Z)), ink)
+    ink = ink.crop(ink.getbbox())
+    if wide:
+        ink = ink.resize((round(wide * Z), round(ink.height * wide * Z / ink.width)), Image.Resampling.LANCZOS)
+    sheet.paste(color, (round(x * Z), round(base * Z) - ink.height), ink)
 
 
-def wrap(text: str, size: float, room: float, most: int) -> list[str]:
-    """낱말 사이에서 줄을 바꾼다. 넘치면 끝을 줄임표로 바꾼다."""
-    face, lines = font(SANS, size), [""]
-    for part in text.split():
-        longer = f"{lines[-1]} {part}".strip()
-        if lines[-1] and face.getlength(longer) > room * Z:
-            lines.append(part)
-        else:
-            lines[-1] = longer
-    if len(lines) > most:
-        lines = lines[:most]
-        lines[-1] += "…"
-    for n, line in enumerate(lines):
-        while len(line) > 1 and face.getlength(line) > room * Z:
-            line = line[:-2] + "…"
-        lines[n] = line
-    return lines
+def lines_of(text: str, path, size: float, room: float) -> list[str]:
+    """낱말 사이에서만 줄을 바꾼다. 가장 적은 줄 수 안에서 줄 길이를 고르게 나눠, 끝줄에 한두 글자만 남지 않게 한다. 되도록 쉼표에서 바꾸고, "나중의"처럼 뒷말을 꾸미는 말에서는 피한다."""
+    parts, face = text.split(), font(path, size)
+
+    @cache
+    def best(start: int) -> tuple[int, float, tuple[str, ...]]:
+        if start == len(parts):
+            return 0, 0.0, ()
+        found = []
+        for end in range(start + 1, len(parts) + 1):
+            line = " ".join(parts[start:end])
+            empty = room * Z - face.getlength(line)
+            if empty < 0 and end > start + 1:
+                break
+            count, rough, rest = best(end)
+            found.append((count + 1 + (parts[end - 1] in ("한", "몇", "내")), rough + (empty / Z) ** 2 + 12000 * (line[-1] not in ",.") + 6000 * (line[-1] in "의한운"), (line, *rest)))
+        return min(found)
+
+    return list(best(0)[2])
 
 
-def fitted(path, text: str, size: int, room: float):
+def fitted(path, text: str, size: int, room: float, least: int = 24):
     """칸에 들어가는 가장 큰 글자"""
-    while size > 12 and font(path, size).getlength(text) > room * Z:
+    while size > least and font(path, size).getlength(text) > room * Z:
         size -= 1
     return font(path, size)
 
@@ -58,54 +66,73 @@ def niche(wide: int, high: int) -> Image.Image:
     return box
 
 
-def draw_result(items: list[dict]) -> bytes:
-    """items: 번호, 이름, 묶음, 이유. 많아도 12개까지 그린다."""
-    items = items[:MOST]
+def put_thing(sheet: Image.Image, number: str, x: float, y: float, wide: float, high: float) -> tuple[float, ...]:
+    """오브제를 진열칸 가운데에 놓는다. 그림자를 뺀 몸체의 넓이를 맞춰 세 그림이 비슷한 크기로 보이게 한다."""
+    thing, solid = cut_out(number)
+    left, top, right, bottom = solid.getbbox()
+    body, tall = right - left, bottom - top
+    k = min(wide * 0.86 / body, high * 0.86 / tall, (0.40 * wide * high / (body * tall)) ** 0.5)
+    at_x, at_y = x + wide / 2 - (left + right) / 2 * k, y + high * 0.93 - bottom * k
+    thing = thing.resize((round(thing.width * k * Z), round(thing.height * k * Z)), Image.Resampling.LANCZOS)
+    layer = Image.new("RGBA", (round(wide * Z), round(high * Z)))  # 그림자가 진열칸 밖으로 나가지 않게 한다
+    layer.paste(thing, (round((at_x - x) * Z), round((at_y - y) * Z)))
+    sheet.paste(layer, (round(x * Z), round(y * Z)), layer)
+    return at_x + left * k, at_y + top * k, at_x + right * k, at_y + bottom * k
+
+
+def compose(numbers: list[str], title: str = "", tag: str = "", kind: str = "취향") -> tuple[Image.Image, dict]:
+    """포스터 그림과, 시험할 때 보는 자리들"""
     sheet = Image.new("RGB", (WIDE * Z, HIGH * Z), PAPER)
-    draw = ImageDraw.Draw(sheet)
-    stamp(sheet, PLACES["title"], 390, SIDE, SIDE, INK)
-    stamp(sheet, PLACES["slogan"], 330, SIDE, 296, POINT)
-    draw.text((SIDE * Z, (HIGH - SIDE) * Z), SITE["주소"].split("://")[-1], font=font(SANS, 19), fill=SOFT, anchor="ls")
+    draw, room = ImageDraw.Draw(sheet), WIDE - 2 * SIDE
 
-    count = len(items)
-    across = count if count <= 3 else 2 if count == 4 else 3 if count <= 9 else 4
-    rows = -(-count // across)
-    wide = (WIDE - SIDE - LEFT - GAP * (across - 1)) / across
-    high = (HIGH - 2 * SIDE - GAP * (rows - 1)) / rows
-    big = rows == 1
-    name_size, small, lead, most = (38, 22, 34, 4) if big else (28, 19, 28, 2)
-    reasons = [wrap(item["이유"], small, wide, most) for item in items]
-    most = max(map(len, reasons))
-    head, below = 44, (112 if big else 74) + lead * most + (0 if big else 4)
-    top = SIDE
-    if big and count > 1:  # 진열칸이 너무 길쭉해지지 않게 줄이고 아래로 맞춘다
-        high = min(high, head + wide * 1.4 + below)
-        top = HIGH - SIDE - high
-    for n, item in enumerate(items):
-        row, col = divmod(n, across)
-        x, y = LEFT + col * (wide + GAP), top + row * (high + GAP)
-        if not col or items[n - 1]["묶음"] != item["묶음"]:  # 같은 묶음끼리 제목과 선을 함께 쓴다
-            run = 1
-            while col + run < across and n + run < count and items[n + run]["묶음"] == item["묶음"]:
-                run += 1
-            end = x + run * wide + (run - 1) * GAP
-            draw.text((x * Z, (y + 22) * Z), item["묶음"], font=fitted(SERIF, item["묶음"], 24, end - x), fill=INK, anchor="ls")
-            draw.line([x * Z, (y + 34) * Z, end * Z, (y + 34) * Z], fill=INK, width=2)
-        box = (round(wide * Z), round((high - head - below) * Z))
-        spot = (round(x * Z), round((y + head) * Z))
-        sheet.paste(niche(*box), spot)
-        thing = cut_out(item["번호"])[0]
-        k = min(box[0] * 0.84 / thing.width, box[1] * 0.8 / thing.height)
-        thing = thing.resize((round(thing.width * k), round(thing.height * k)), Image.Resampling.LANCZOS)
-        sheet.paste(thing, (spot[0] + (box[0] - thing.width) // 2, spot[1] + round(box[1] * 0.93) - thing.height), thing)
+    def write(x, base, text, path, size, color, anchor="ls"):
+        face = size if hasattr(size, "getlength") else font(path, size)
+        draw.text((x * Z, base * Z), text, font=face, fill=color, anchor=anchor)
+        return face.getlength(text) / Z
 
-        at = y + high - below
-        number = tags(list(words()).index(item["번호"]))[1]
-        stamp(sheet, number, 118 if big else 92, x, at + (20 if big else 13), POINT)
-        base = at + (88 if big else 62)
-        draw.text((x * Z, base * Z), item["이름"], font=fitted(SERIF, item["이름"], name_size, wide), fill=INK, anchor="ls")
-        for k, line in enumerate(reasons[n]):
-            draw.text((x * Z, (base + lead + 4 + k * lead) * Z), line, font=font(SANS, small), fill=SOFT, anchor="ls")
+    stamp(sheet, PLACES["logo"], SIDE, 130, INK, 300)
+    stamp(sheet, PLACES["motto"], SIDE, 178, POINT, 318)
+
+    page = taste.story(title, tag, numbers, kind)
+    head = page["타이틀"]
+    if page["질문"]:
+        write(SIDE, 262, ASK, SERIF, 26, SOFT)
+    face = fitted(SERIF, head, TITLE, room * FULL, 52)
+    head_wide = write(SIDE - 3, 350, head, SERIF, face, INK)
+    lines = []
+    for sentence in page["해석"]:  # 두 줄까지만. 앞 문장이 길어 두 줄이 되면 덧붙이는 뒷말은 뺀다
+        more = lines_of(sentence, SERIF, STORY, room)
+        if len(lines) + len(more) <= 2:
+            lines += more
+    for n, line in enumerate(lines):
+        write(SIDE, 416 + n * 44, line, SERIF, STORY, INK)
+    write(SIDE, TOP - 26, page["목록"], SERIF, 27, POINT)
+
+    # 하나뿐이면 그림을 왼쪽에 크게, 글을 오른쪽에 두어 빈 진열칸이 길게 늘어지지 않게 한다
+    alone, items = len(numbers) == 1, []
+    wide = (room - GAP) / 2 if alone else (room - (len(numbers) - 1) * GAP) / len(numbers)
+    tall = 420 if alone else TALL
+    for n, number in enumerate(numbers):
+        x, name, note = SIDE + n * (wide + GAP), taste.hobbies()[number]["이름"], lines_of(taste.notes()[number], SANS, NOTE, wide)
+        sheet.paste(niche(round(wide * Z), tall * Z), (round(x * Z), TOP * Z))
+        thing = put_thing(sheet, number, x, TOP, wide, tall)
+        cell = (x, TOP, x + wide, TOP + tall)
+        x, under = (x + wide + GAP, TOP + 118) if alone else (x, TOP + TALL)
+        stamp(sheet, tags(list(words()).index(number))[1], x, under + 44, POINT, 112)
+        size = fitted(SERIF, name, NAME, wide)
+        write(x - 1, under + 94, name, SERIF, size, INK)
+        for k, line in enumerate(note):
+            write(x, under + 141 + k * 38, line, SANS, NOTE, INK)
+        items.append({"그림": thing, "칸": cell, "끝": under + 141 + (len(note) - 1) * 38, "이름": size.size / Z, "이름 폭": size.getlength(name) / Z, "소개": note, "소개 폭": [font(SANS, NOTE).getlength(line) / Z for line in note]})
+
+    stamp(sheet, PLACES["brand"], SIDE, HIGH - 64, INK)
+    write(WIDE - SIDE, HIGH - 64, SITE["주소"].split("://")[-1], SANS, 25, INK, "rs")
+    where = {"타이틀": head, "타이틀 크기": face.size / Z, "타이틀 폭": head_wide, "해석": lines, "해석 폭": [font(SERIF, STORY).getlength(line) / Z for line in lines], "폭": room, "칸 폭": wide, "취미": items}
+    return ImageChops.add(sheet, grain().resize(sheet.size), 1, -128), where
+
+
+def draw_result(numbers: list[str], title: str = "", tag: str = "", kind: str = "취향") -> bytes:
+    """numbers: 취미 번호 한 개에서 세 개. title, tag, kind는 taste.choose가 고른 것. 없으면 단정하지 않는 문구를 쓴다."""
     out = io.BytesIO()
-    ImageChops.add(sheet, grain().resize(sheet.size), 1, -128).save(out, "JPEG", quality=88, dpi=(300, 300), optimize=True)
+    compose(numbers, title, tag, kind)[0].save(out, "JPEG", quality=88, dpi=(300, 300), optimize=True)
     return out.getvalue()

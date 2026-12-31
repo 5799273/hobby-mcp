@@ -46,6 +46,7 @@ class Hobby(TypedDict):
     feeling: Literal["좋음", "별로"]
     liked: NotRequired[list[str]]
     disliked: NotRequired[list[str]]
+    wanted: NotRequired[list[str]]
     comment: NotRequired[str]
     doing: NotRequired[bool]
 
@@ -178,6 +179,8 @@ def save_profile(
       doing은 지금도 하고 있으면 true, 예전에 했으면 false, 모르면 넣지 않는다. comment에는 사용자의 말을 그대로,
       liked와 disliked에는 그 뜻에 맞는 아래 특징 낱말만 넣는다. 맞는 낱말이 없으면 comment에만 적는다.
       예: "뜨개질은 만드는 건 좋은데 혼자라 심심해" -> liked ["손으로만들기"], disliked ["혼자"]
+      좋아한다고 한 것만 liked에 넣는다. 해 봤다거나 하고 있다는 말만으로는 넣지 않는다. 해 보고 싶다고 한 것은 wanted에 넣는다.
+      예: "전시를 보니 나도 만들어 보고 싶어" -> wanted ["손으로만들기"]
     - forget: 지울 항목 이름이나 취미 이름. ["답변"]이면 질문지 답만 지우고 내 취미 목록은 남긴다.
       ["전부"]면 취미 목록과 메모지까지 모두 지운다. 되돌릴 수 없으니 먼저 목록까지 지워도 되는지 확인한다.
       본인이 지우는 것이면 지우기 전에 메모지를 다운로드해 둘지 묻고, 원하면 txt와 jpg 중 고르게 해 make_memo의 download에 넣는다.
@@ -188,7 +191,7 @@ def save_profile(
     혼자몰입 맞대결 팀플레이 기록향상 기술배우기 스릴 마음안정 리듬 실내 야외 물 근력 체력 유연성
     이야기 음악 미술 현장감 자연관찰 깊은대화 새친구 함께활동 보람 꾸미기 희소성 맛과향 장비탐구 추억기록
     전략 경쟁 협동 손맛 손으로만들기 글쓰기 그림디자인 디지털 먹을거리 실용품 자기표현 집중휴식
-    새지식 실용기술 생명돌보기 문제풀기 자연 새로운장소 느긋함 사진남기기
+    새지식 실용기술 생명돌보기 문제풀기 자연 새로운장소 느긋함 사진남기기 공간감상 소품구경 귀여운것
     """
     new = {
         "free_slots": free_slots, "time_note": time_note, "can_take_long_leave": can_take_long_leave, "life_pattern": life_pattern,
@@ -199,7 +202,7 @@ def save_profile(
     }
     # 모르는 낱말은 추천에 쓰이지 않으므로, 저장하지 않고 고쳐서 다시 부르게 한다.
     words = rec.all_traits()
-    wrong = [t for h in hobbies or [] for t in h.get("liked", []) + h.get("disliked", []) if t not in words]
+    wrong = [t for h in hobbies or [] for t in h.get("liked", []) + h.get("disliked", []) + h.get("wanted", []) if t not in words]
     if wrong:
         return {"결과": "저장하지 않음", "모르는_특징": wrong, "쓸_수_있는_특징": sorted(words)}
 
