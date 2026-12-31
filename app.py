@@ -20,6 +20,7 @@ if hasattr(time, "tzset"):
 
 import server as tools  # noqa: E402
 import web  # noqa: E402
+from shop.guard import Calm  # noqa: E402
 from mcp import Client  # noqa: E402
 from starlette.applications import Starlette  # noqa: E402
 from starlette.middleware import Middleware  # noqa: E402
@@ -72,7 +73,7 @@ class Envelope:
             return await self.app(scope, receive, send)
         box = {"me": {}, "changed": False}
         person.set(box)
-        if scope["method"] != "POST":
+        if scope["method"] != "POST" or scope["path"] == "/stop":  # 수신거부는 메일 앱이 정해진 형식으로 부른다
             return await self.app(scope, receive, send)
 
         raw = b""
@@ -122,14 +123,18 @@ async def wrong(request: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"error": "처리하지 못했어요. 입력한 내용을 확인하고 다시 눌러 주세요."}, status_code=400)
 
 
+PAGE = web.page_text().replace('<html lang="ko">', '<html lang="ko" data-online>', 1)
+
+
 async def page(request: Request) -> HTMLResponse:
-    html = (HERE / "mcp_client" / "web.html").read_text(encoding="utf-8")
-    return HTMLResponse(html.replace('<html lang="ko">', '<html lang="ko" data-online>', 1))
+    """누구에게나 같은 화면이라 Vercel이 보관했다가 바로 준다. 서버가 잠들어 있어도 첫 화면은 기다리지 않는다."""
+    return HTMLResponse(PAGE, headers={"Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400"})
 
 
 app = Starlette(
     routes=[Route("/", page), *[r for r in web.app.routes if r.path != "/"]],
-    middleware=[Middleware(web.JsonOnly), Middleware(Envelope)],
+    middleware=[Middleware(Calm), Middleware(web.JsonOnly), Middleware(Envelope)],
     exception_handlers=dict.fromkeys((ValueError, OSError, KeyError, TypeError, AttributeError), wrong),
 )
 app.state.mcp = InProcess()
+web.shop.open_online(app)

@@ -10,6 +10,9 @@ AI는 혼자서 내 일정과 취향을 기억하지 못하고, 내가 정리한
 |---|---|
 | `mcp_server/` | **도구를 가진 쪽.** 내 정보를 묻고, 저장하고, 취미를 추천하고, 목록에 담고, 메모지로 정리하고, INDEX 카드를 꺼내는 도구 여섯 개 |
 | `mcp_client/` | **도구를 쓰는 쪽.** 서버에 연결해서 AI가 도구를 쓰게 하는 챗봇(`chat.py`)과, 브라우저로 여는 웹 화면(`web.py`) |
+| `magazine/` | 포스터에 쓰는 큰 오브제 그림과 글꼴 |
+| `shop/` | 포스터·신청·숫자의 주소(`routes.py`), 출시 알림 신청과 취소(`signups.py`), 메일(`mail.py`), 숫자(`counts.py`), 개인정보 안내(`settings.py`), 표(`tables.sql`) |
+| `admin.py` | 운영자만 쓰는 관리 화면. `admin.bat`을 두 번 누르면 내 컴퓨터에서만 열립니다. |
 
 ## 도구
 
@@ -57,11 +60,35 @@ Mac, Linux에서는 `.venv/bin/python mcp_client/web.py`를 실행합니다.
 3. **INDEX 카드**: 고유 번호와 함께 소개, 추천 이유, 비용, 시간, 난이도, 준비물, 시작하는 방법을 보여 줍니다.
 4. **컬렉션**: 마음에 드는 카드를 넣어 모아 보고, 그림(jpg)이나 글(txt)로 저장합니다.
 
+5. **취향 포스터**: 취미를 뽑거나 취향을 담으면 아래에 나옵니다. 2160×2700 JPG로 저장하고, 친구에게 서비스 주소를 보낼 수 있습니다. 제목은 INDEX : YOU이고, 왼쪽 이름표에 취미의 영문 이름과 번호가 들어갑니다. 서버가 그려서 어느 기기에서나 같고, 적은 글이나 이메일은 들어가지 않습니다.
+6. **매거진 출시 예정**: 샘플 네 쪽을 보고 출시 알림을 신청합니다. 아래의 "공개할 버전"에서 `preorder`를 골랐을 때만 나옵니다.
+
+링크를 공유할 때 보이는 제목, 설명, 주소는 `mcp_client/site.json`에서 고칩니다. 그림(`mcp_client/og.jpg`)을 바꾸면 `그림판` 숫자를 올립니다.
+
 ### 인터넷에 배포하기
 
-`app.py`는 여러 사람이 쓰는 버전입니다. 서버에는 아무것도 저장하지 않고, 입력한 정보는 각자의 브라우저에만 남습니다. 추천을 계산할 때만 서버로 보냅니다.
+`app.py`는 여러 사람이 쓰는 버전입니다. 취미 답변은 서버에 저장하지 않고, 입력한 정보는 각자의 브라우저에만 남습니다. 추천을 계산할 때만 서버로 보냅니다.
 
 Vercel에서 이 저장소를 가져오면(Import) 따로 설정하지 않아도 `app.py`를 찾아 실행합니다. 확인은 `python test_app.py`로 합니다.
+
+### 공개할 버전
+
+환경변수 `INDEX_EDITION`으로 고릅니다. 적지 않으면 `free`입니다.
+
+| 값 | 나오는 것 |
+|---|---|
+| `free` | 추천, 포스터, 공유. 매거진 이야기와 이메일 칸이 없습니다. |
+| `preorder` | 매거진 미리보기와 출시 알림 신청이 더해집니다. |
+
+`preorder`에서도 `DATABASE_URL`, `OPERATOR_NAME`, `OPERATOR_EMAIL`, `PRIVACY_START`가 모두 있어야 신청이 열립니다. 하나라도 없으면 미리보기만 보이고 이메일을 받지 않습니다. 환경변수는 `.env.example`에 설명해 두었습니다. **비밀 값은 저장소에 적지 않습니다.**
+
+- **신청**: 주소마다 한 줄입니다. 동의한 때를 목적마다 따로 남기고, 모두 취소하거나 1년이 지나면 지웁니다. 하루 한 번 Vercel이 `/api/tidy`를 불러 기한이 지난 것을 지웁니다(`vercel.json`). 표는 처음 쓸 때 저절로 만들어집니다.
+- **메일**: `RESEND_API_KEY`와 `MAIL_FROM`이 있으면 신청을 처리했다는 확인 메일을 보냅니다. 없어도 신청은 저장되고 화면에서 결과를 알려 줍니다.
+- **관리 화면**: `.env`에 같은 값을 넣고 `admin.bat`을 켜면 구독자와 숫자를 보고 안내 메일을 보냅니다. `.env`가 없으면 내 컴퓨터의 시험 기록이 보입니다.
+- **숫자**: 방문, 추천 시작과 완료, 다운로드, 공유, 신청이 몇 번인지와 `utm_source`, `utm_medium`, `utm_campaign`만 셉니다. `DATABASE_URL`이 없으면 세지 않습니다.
+- **남용 막기**: 한 주소가 1분에 300번 넘게 부르거나 한 시간에 30번 넘게 신청하면 막습니다. 서버마다 따로 세는 1분 제한은 Vercel 방화벽과 함께 씁니다.
+
+내 컴퓨터(`start.bat`)에서는 신청이 시험용으로 열립니다. 적은 주소는 `shop_data/signups.db`에만 남고 메일은 보내지 않습니다.
 
 ## 추천 방법
 
@@ -117,6 +144,8 @@ Claude Code를 껐다 켜고 `/mcp`에서 `hobby-recommender`를 확인합니다
 
 ```powershell
 .venv\Scripts\python test_server.py
+.venv\Scripts\python test_app.py
+.venv\Scripts\python test_signups.py
 ```
 
 ## 데이터 고치기
@@ -127,12 +156,14 @@ Claude Code를 껐다 켜고 `/mcp`에서 `hobby-recommender`를 확인합니다
 - `hobbies.csv`: 취미 98개. 번호 035는 비어 있습니다. 이름을 바꾸거나 나눈 취미는 `recommend.py`의 `RENAMED`에 적어 예전에 저장한 정보와 이어 줍니다. 비용과 시간은 조사한 값이 아니라 **어림값**이고, 준비물과 시작방법도 초안입니다. `번호`는 INDEX 번호라서 바꾸지 않습니다. `세부취향`에 새 낱말을 넣으면 `server.py`의 특징 낱말에도 넣습니다.
 - `hobbies.csv`의 `자격증`: 관련 자격증이 없으면 비워 둡니다. 시험은 바뀔 수 있으니 응시 전에 시행 기관에서 확인하세요.
 - `hobby_links.csv`: 이어지는 취미
+- `poster_words.csv`: 포스터의 영문 이름과 문구. `/`에서 줄을 바꿉니다. 취미 순서는 `hobbies.csv`와 같아야 합니다. 영문을 고치면 Windows에서 `python mcp_client/make_type.py`를 실행해 글자 그림을 다시 만듭니다.
 - `preferences.csv`: 분야별 취향 선택지
 - `profile_questions.csv`: 질문지. 한 단계에 질문 4개, 질문마다 선택지 4개까지 넣습니다.
 
 ## 내 정보는 어디에 저장되나요
 
 - 내 컴퓨터의 `mcp_server/my_profile.json`에만 저장합니다. 메모지는 `내_취미_메모.txt`입니다. 둘 다 `.gitignore`에 있어서 GitHub에 올라가지 않습니다.
+- 시험 신청 기록은 내 컴퓨터의 `shop_data/`에만 있고 GitHub에 올라가지 않습니다.
 - 이 저장소를 받은 사람은 **빈 상태에서 시작**하고, 서로의 정보를 볼 수 없습니다.
 - 추천할 때 저장한 내용이 내가 쓰는 AI(Claude, 짓다 AI)에 전달됩니다. 이름, 연락처, 비밀번호는 적지 마세요.
 - 같은 컴퓨터를 다른 사람이 쓰기 전에는 "저장된 내 취미 정보를 전부 지워 줘"라고 말하세요. 메모지도 함께 지워집니다. 다운로드 폴더에 저장한 메모지는 남으니 필요 없으면 직접 지우세요.
@@ -141,4 +172,5 @@ Claude Code를 껐다 켜고 `/mcp`에서 `hobby-recommender`를 확인합니다
 
 - 구조와 `mcp_client/chat.py`: [my-mcp-lab](https://github.com/pekopekopekopayo/my-mcp-lab) (라이선스: `LICENSE-my-mcp-lab`)
 - 자격증 이름: [큐넷 종목 목록](https://www.q-net.or.kr/crf005.do?id=crf00501), [체육지도자 자격 종목](https://sqms.kspo.or.kr/info/licenseInfoLsc2.kspo) (2026-12-30 확인)
+- 글꼴: Noto Sans KR, Noto Serif KR (SIL Open Font License, 각 `fonts` 폴더의 `OFL.txt`)
 - 취미 분류와 이름: 나무위키 "취미" 문서. 설명은 새로 썼습니다.

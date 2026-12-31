@@ -62,4 +62,5 @@ async def main():
     print("배포용 확인 통과")
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

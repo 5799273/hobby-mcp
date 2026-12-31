@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>INDEX : HOBBY</title>
+<!--공유 정보-->
 <style>
 :root{--ivory:#f3efe6;--paper:#fbf9f4;--ink:#232526;--soft:#5d6062;--line:#c9c5bb;--point:#6e1f30}
 *{box-sizing:border-box}
@@ -181,6 +182,73 @@ dt{color:var(--soft)}
 @keyframes write{to{-webkit-mask-position:0 0;mask-position:0 0}}
 @keyframes appear{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#intro,#intro *{animation:none!important;transition:none;-webkit-mask:none!important;mask:none!important;opacity:1!important}}
+
+/* 결과 아래에 이어지는 것: 포스터, 매거진, 소식. 자판기와 질문 화면의 모양은 건드리지 않는다. */
+@font-face{font-family:"Index Serif";src:url(/serif.woff2) format("woff2");font-display:swap}
+.serif{font-family:"Index Serif","AppleMyungjo","Batang",serif;font-weight:500}
+.after{max-width:920px;margin:0 auto}
+.after:not(:empty){margin-top:72px}
+.poster{display:grid;gap:20px;justify-items:center}
+.poster img{display:block;width:min(320px,76vw);height:auto;aspect-ratio:4/5;background:var(--paper);box-shadow:0 26px 34px -26px #4a372b99,0 0 0 1px #ddd7cb}
+.poster .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;width:min(440px,100%)}
+.poster .note{margin-top:-8px;font-size:14px;text-align:center;white-space:pre-line}
+.poster .note input{display:block;width:min(320px,76vw);margin:8px auto 0;padding:10px;border:1px solid #8b857b;background:var(--paper);text-align:center}
+.magazine{container-type:inline-size;border-top:1px solid var(--ink);margin-top:56px;padding-top:28px}
+.edition{display:grid;grid-template-columns:36% 1fr;gap:32px;align-items:center;width:100%;padding:0;border:0;background:none;text-align:left}
+.edition:disabled{cursor:default}
+.edition img{display:block;width:100%;height:auto;box-shadow:0 22px 26px -22px #4a372b99;transition:transform .4s}
+.edition:not(:disabled):hover img{transform:translateY(-4px)}
+.edition>span>*{display:block}
+.edition .kind{font-size:12px;font-weight:700;letter-spacing:.09em}
+.edition .title{font-size:clamp(23px,4.4cqw,31px);line-height:1.35;letter-spacing:-.02em;margin:10px 0 12px}
+.edition .title span,.price s,.price b{display:inline-block;white-space:nowrap}
+.edition .about{white-space:pre-line}
+.edition .spec{color:var(--soft);font-size:14px;margin-top:12px}
+.price{margin-top:14px;color:#77716a;font-size:15px}
+.price s{text-decoration-thickness:1px}
+.price b{color:var(--point);font-size:27px;line-height:1.3}
+.price small{font-size:14px;margin-right:5px}
+.edition .soon{margin-top:8px;font-weight:700}
+@container(max-width:479px){.edition{grid-template-columns:1fr;gap:22px}.edition .about{white-space:normal}}
+#order{width:min(420px,calc(100vw - 24px))}
+#order .card{padding-bottom:26px}
+#order h2{font-size:28px;margin-top:20px}
+#order .key{width:100%;margin-top:12px}
+#order .bill{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);margin-top:20px;padding-top:14px}
+#order .bill b{font-size:21px;color:var(--point)}
+.edition .about+.about{margin-top:8px}
+.edition .key{margin-top:20px;padding:12px 22px;display:inline-block}
+.apply{border-top:1px solid var(--line);margin-top:32px;padding-top:24px}
+.gift{font-weight:700}
+.paper{max-width:520px}
+.paper .key{width:100%;margin-top:20px}
+.paper .field{display:block;font-weight:700;font-size:15px;margin-top:18px}
+.paper input[type=email]{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #8b857b;border-radius:0;background:var(--paper);font-weight:400}
+.paper details{margin:6px 0 0 30px;font-size:14px;color:var(--soft)}
+.paper details p{white-space:pre-line;margin-top:6px}
+.apply .trial{margin-top:18px}
+.terms{margin:6px 0 0 30px;display:grid;grid-template-columns:5.6em 1fr;gap:3px 10px;font-size:14px;line-height:1.55;color:var(--soft)}
+.terms dt,.terms dd{border:0;padding:0}
+.terms dd{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.terms .strong{font-weight:700;color:var(--ink)}
+.paper details .terms{margin-left:0}
+.paper>.note{margin-top:14px}
+.apply .guess{white-space:pre-line}
+#order.wide{width:min(860px,calc(100vw - 24px))}
+.leaf{display:block;width:100%;height:auto;margin-top:16px;box-shadow:0 0 0 1px #ddd7cb}
+.trial{border-left:3px solid var(--point);padding-left:12px;font-size:14px}
+#order .trial,footer .trial{margin-top:18px}
+footer{border-top:1px solid var(--ink);margin-top:24px;padding:40px 20px 56px}
+footer>div{max-width:560px;margin:0 auto}
+footer h2{font-size:22px;line-height:1.4;letter-spacing:-.02em}
+footer .send{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:18px}
+footer .send input{min-width:0;padding:12px;border:1px solid #8b857b;border-radius:0;background:var(--paper)}
+footer .send .key{padding:12px 18px}
+.agree{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:15px;cursor:pointer}
+.agree input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--point)}
+footer details{margin:6px 0 0 30px;font-size:14px;color:var(--soft)}
+footer details p{white-space:pre-line;margin-top:6px}
+@media(max-width:419px){footer .send{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -192,7 +260,9 @@ dt{color:var(--soft)}
 <div id="intro" aria-hidden="true"></div>
 <header><button class="latin" id="logo">INDEX : HOBBY</button><button id="mine">컬렉션</button></header>
 <main id="app"></main>
+<footer hidden><div></div></footer>
 <dialog id="card" aria-label="INDEX 카드"></dialog>
+<dialog id="order" aria-label="이메일로 받기"></dialog>
 <script>
 const app = document.getElementById("app"), dialog = document.getElementById("card"), mineButton = document.getElementById("mine");
 // 화면 조각을 만든다. 글자는 늘 글자로만 넣어서 입력한 내용이 코드로 실행되지 않는다.
@@ -220,6 +290,18 @@ async function api(path, body) {
   if (!answer.ok) throw Error(data.error || "처리하지 못했어요. 다시 눌러 주세요.");
   if (online && data.me) remember(data.me);
   return online ? data.data : data;
+}
+// 몇 번 쓰였는지와 어느 광고 링크로 왔는지만 센다. 적은 답변과 저장된 정보는 함께 보내지 않는다.
+const once = {get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch { /* 저장을 막아 둔 브라우저 */ } }};
+const came = (() => {
+  const words = new URLSearchParams(location.search), keys = ["source", "medium", "campaign"];
+  if (keys.some(k => words.has(`utm_${k}`))) once.set("came", JSON.stringify(Object.fromEntries(keys.map(k => [k, (words.get(`utm_${k}`) || "").slice(0, 60)]))));
+  if (location.search) history.replaceState(null, "", location.pathname);   // 주소를 복사해 보내도 광고 꼬리표가 따라가지 않게 한다
+  return JSON.parse(once.get("came") || "{}");
+})();
+function count(what) {
+  const body = {what, ...came};
+  fetch("/api/count", {...post(online ? {me: null, body} : body), keepalive: true}).catch(() => {});
 }
 // 메모지 저장. 배포한 버전은 내 정보를 보내 만든 파일을 받아서 저장한다.
 function memoLink(kind, label, className) {
@@ -250,6 +332,7 @@ function button(text, action, className = "key") {
 }
 function show(...kids) {
   app.replaceChildren(...kids);
+  foot(!!app.querySelector(".ask"));   // 질문에 답하는 동안에는 보이지 않는다
   scrollTo(0, 0);
   app.querySelector("h2")?.focus({preventScroll: true});
 }
@@ -351,8 +434,10 @@ async function refill() {
   sold = new Set();
   chosen = false;
   extra = {};
+  latest = null;
 }
 async function home() {
+  route = null;
   if (!groups.length) await refill();
   const cells = new Map();
   const glass = el("div", {className: "window"});
@@ -408,6 +493,7 @@ async function home() {
     openCard(h);
   }
   if (!left().length) pull.textContent = "다시 채우기";
+  foot();
   app.replaceChildren(el("div", {className: "home"},
     el("div", {className: "word"}, el("h1", {className: "latin", ariaLabel: "INDEX : HOBBY"}, el("span", {}, "INDEX :"), el("span", {}, "HOBBY")),
       motto()),
@@ -416,7 +502,8 @@ async function home() {
       el("div", {className: "under"},
         missed ? el("p", {className: "note", style: "flex-basis:100%;white-space:pre-line"}, missed) : null,
         chosen ? button("추천 목록 보기", async () => list(), "link") : null,
-        chosen ? button("랜덤 뽑기", async () => { await refill(); await home(); }, "link") : null))));
+        chosen ? button("랜덤 뽑기", async () => { await refill(); await home(); }, "link") : null))), el("div", {className: "after"}));
+  below();
 }
 
 /* ---- 취향 담기 ---- */
@@ -617,24 +704,26 @@ function guess(redraw) {
 }
 
 function ask(n, keep = false) {
-  const step = STEPS[n], last = n === STEPS.length - 1, y = scrollY;
-  const nav = el("div", {className: "nav"}, button("이전", async () => n ? ask(n - 1) : home()), button(last ? "담기 완료" : "다음", async () => {
+  // 매거진을 주문하다 왔으면 부족한 단계(route)만 묻는다
+  const steps = route || STEPS.map((_, i) => i), at = steps.indexOf(n), step = STEPS[n], last = at === steps.length - 1, y = scrollY;
+  const nav = el("div", {className: "nav"}, button("이전", async () => at ? ask(steps[at - 1]) : home()), button(last ? "담기 완료" : "다음", async () => {
     const more = !asked.has(n) && step.check?.();
     if (more) {   // 답이 짧거나 빠졌으면 한 번만 더 묻는다
       asked.add(n);
       nav.before(el("p", {className: "guess", role: "alert"}, more, el("span", {className: "note"}, " 넘어가려면 한 번 더 눌러 주세요.")));
       return;
     }
-    if (last) await submit(); else ask(n + 1);
+    if (last) await submit(); else ask(steps[at + 1]);
   }, "key go"));
-  show(el("div", {className: "ask"}, el("p", {className: "count latin"}, `${n + 1} / ${STEPS.length}`), step.lead ? el("p", {className: "lead"}, step.lead()) : null, heading(step.title),
+  show(el("div", {className: "ask"}, el("p", {className: "count latin"}, `${at + 1} / ${steps.length}`), step.lead ? el("p", {className: "lead"}, step.lead()) : null, heading(step.title),
     el("p", {className: "note lead"}, step.after || "모르는 질문은 비워 두셔도 돼요. 고른 것을 다시 누르면 취소돼요."), ...step.body(() => ask(n, true)).filter(Boolean), nav,
-    last ? null : el("div", {className: "under"}, button("그만 묻고 추천받기", submit, "link"))));
+    last || route ? null : el("div", {className: "under"}, button("그만 묻고 추천받기", submit, "link"))));
   // 버튼 줄 이름은 화면에 보이는 순서대로 A, B, C로 붙인다
   app.querySelectorAll(".opts:not(.chips,.checks,.scale)").forEach((row, r) => row.querySelectorAll("b").forEach((b, i) => b.textContent = String.fromCharCode(65 + r) + (i + 1)));
   if (keep) scrollTo(0, y);
 }
 async function start() {
+  count("start");
   setup ||= await api("/api/setup");
   if (form) return ask(0);   // 이번에 답하던 것이 있으면 이어서
   if (!(await api("/api/state")).answered) { open_form({}); return ask(0); }
@@ -647,7 +736,13 @@ async function start() {
 }
 async function submit() {
   const lost = form.hobbies.filter(h => !text(h.name)).flatMap(h => read(h.comment).liked);   // 취미 이름 없이 좋은 점만 적은 경우
-  await fill({profile: profile(), tastes: [...new Set([...(CONDITION[form.condition] || []), ...wishes(form.wish), ...lost])]});
+  tastes = [...new Set([...(CONDITION[form.condition] || []), ...wishes(form.wish), ...lost])];
+  if (!route) return fill({profile: profile(), tastes});
+  const saved = profile();   // 주문하다 온 경우: 저장만 하고 보던 결과는 그대로 둔다
+  keepFrom((await api("/api/recommend", {profile: saved, tastes})).mine);
+  base = saved;
+  await home();
+  await order(true);
 }
 async function fill(body) {
   const data = await api("/api/recommend", body);
@@ -661,7 +756,9 @@ async function fill(body) {
     if (reason && !extra.wishes.some(w => w["이름"] === name)) extra.wishes.push({이름: name, 조건: reason, 방금: true});
   }
   sold = new Set();
+  latest = null;
   chosen = true;
+  if (!route) count("done");
   keepFrom(data.mine);
   scrollTo(0, 0);
   await home();
@@ -679,7 +776,8 @@ function list() {
       return b;
     }))),
     out.length ? el("section", {}, el("h3", {}, "조건에 맞지 않아 뺀 취미"), ...out.map(([reason, names]) => el("p", {className: "out"}, el("strong", {}, `${reason} (${names.length}개) `), names.join(", ")))) : null,
-    el("div", {className: "under", style: "justify-content:flex-start"}, button("자판기로 돌아가기", home, "link"))));
+    el("div", {className: "under", style: "justify-content:flex-start"}, button("자판기로 돌아가기", home, "link"))), el("div", {className: "after"}));
+  below();
 }
 
 /* ---- INDEX 카드 ---- */
@@ -738,6 +836,8 @@ function openCard(h) {
     el("div", {className: "top"}, el("span", {className: "latin"}, `INDEX ${h["번호"]}`), close), pic, heading(name), el("p", {}, h["설명"]),
     el("dl", {}, ...rows.filter(Boolean).flatMap(([k, v]) => [el("dt", {}, k), el("dd", {style: "white-space:pre-line"}, v)])),
     el("div", {className: "keep"}, el("strong", {}, "컬렉션에 넣기"), box, after), el("p", {className: "small"}, "비용과 시간은 어림값이에요.")));
+  latest = h;
+  below();
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
   if (!still) dialog.animate([{transform: "translateY(60px)", opacity: 0}, {transform: "none", opacity: 1}], {duration: 320, easing: "ease-out"});
@@ -784,15 +884,157 @@ async function erase() {
   await api("/api/erase", {});
   form = null;
   base = {};
+  tastes = [];
+  address = "";
+  soon = null;
+  try { localStorage.removeItem("index-hobby-order"); } catch { /* 저장을 막아 둔 브라우저 */ }
+  latest = null;
   groups = [];
   kept = {};
   mineButton.textContent = "컬렉션";
   await home();
   return true;
 }
+/* ---- 결과 아래: 포스터 ---- */
+let latest = null, tastes = [];   // 마지막으로 뽑거나 연 취미, 마지막 단계에서 고른 취향
+const featured = () => latest || (chosen ? stock().reduce((a, b) => b["점수"] > a["점수"] ? b : a) : null);
+// 카카오톡처럼 앱 안에 들어 있는 브라우저는 파일을 저장하지 못하는 일이 많다
+const KAKAO = /KAKAOTALK/i.test(navigator.userAgent), INSIDE = KAKAO || /Instagram|FBAN|FBAV|NAVER\(inapp|Line\/|DaumApps/i.test(navigator.userAgent);
+const touch = matchMedia("(pointer: coarse)").matches;
+const site = name => document.querySelector(`meta[property="og:${name}"]`).content;
+// 포스터는 서버가 그린 그림이라 어느 기기에서나 같다. 취미의 번호와 이름만 들어가고 적은 답변은 넣지 않는다.
+function poster(h) {
+  const path = `/poster/${h["번호"]}.jpg`, name = `INDEX_HOBBY_${h["번호"]}.jpg`;
+  const view = el("img", {src: path, alt: `${h["이름"]} 취향 포스터`, width: 1080, height: 1350}), said = el("p", {className: "note", role: "status"}, INSIDE ? "무료 · JPG\n그림을 길게 눌러도 저장할 수 있어요." : "무료 · JPG");
+  const save = KAKAO ? el("a", {className: "btn go", href: `kakaotalk://web/openExternal?url=${encodeURIComponent(location.origin + path + "?save=1")}`}, "취향 포스터 다운로드 ↓")
+    : el("a", {className: "btn go", href: path + "?save=1", download: name}, "취향 포스터 다운로드 ↓");
+  save.onclick = e => {
+    count("download");
+    if (INSIDE && !KAKAO) { e.preventDefault(); said.textContent = "이 앱에서는 위 그림을 길게 눌러 저장해 주세요."; }
+  };
+  const box = el("section", {className: "poster", ariaLabel: "취향 포스터"}, view, el("div", {className: "two"}, save, act("친구에게 링크 공유하기 ↗", () => invite(said))), said);
+  view.onerror = () => { view.remove(); save.remove(); complain(Error("포스터를 불러오지 못했어요. 잠시 뒤 카드를 다시 열어 주세요."), box); };
+  // 그림을 그대로 보낼 수 있는 휴대폰에서만 보인다. 공유 창은 누른 바로 그때 열어야 해서 미리 받아 둔다.
+  if (touch && !INSIDE && navigator.canShare) view.onload = async () => {
+    view.onload = null;
+    const file = await fetch(path).then(a => a.ok ? a.blob() : null).then(b => b && new File([b], name, {type: "image/jpeg"})).catch(() => null);
+    if (file && navigator.canShare({files: [file]})) box.append(act("포스터 그림 공유하기", () => (count("share"), navigator.share({files: [file]}).catch(gave_up)), "link"));
+  };
+  return box;
+}
+function act(label, work, look = "key") {
+  const b = el("button", {type: "button", className: look}, label);
+  b.onclick = async () => { b.disabled = true; try { await work(); } catch (e) { complain(e, b.closest("section")); } b.disabled = false; };
+  return b;
+}
+const gave_up = e => { if (e.name !== "AbortError") throw Error("공유하지 못했어요. 다시 눌러 주세요."); };   // 공유를 취소한 것은 오류가 아니다
+// 서비스 주소만 보낸다. 내 답변이나 추천 결과는 주소에 들어 있지 않다.
+async function invite(said) {
+  count("share");
+  const url = site("url"), title = site("title");
+  if (touch && navigator.share) {
+    try { return await navigator.share({title, text: title, url}); } catch (e) { if (e.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(url); said.textContent = "링크를 복사했어요. 친구에게 붙여 넣어 주세요."; }
+  catch {
+    const line = el("input", {readOnly: true, value: url, ariaLabel: "서비스 주소"});
+    said.replaceChildren("아래 주소를 복사해 주세요.", line);
+    line.select();
+  }
+}
+
+/* ---- 결과 아래: 매거진 출시 예정 ---- */
+let shop = null, route = null, address = "";   // 공개한 버전과 상태, (주문 시험에서) 채우는 단계와 이메일
+const bill = document.getElementById("order");
+let soon = null;   // 한 번 만든 신청 칸. 다른 취미를 뽑아도 적던 주소가 사라지지 않게 그대로 쓴다
+function coming() {
+  if (soon) return soon;
+  const preview = act("매거진 미리보기", async () => peek());
+  soon = el("section", {className: "magazine", ariaLabel: "매거진 출시 예정"}, el("div", {className: "edition"}, el("img", {src: "/magazine-cover.webp", alt: "", width: 900, height: 636}), el("div", {},
+    el("p", {className: "kind latin"}, "COMING SOON"),
+    el("h2", {className: "title serif"}, el("span", {}, "당신의 취향을 담은"), " ", el("span", {}, "단 한 권의 매거진")),
+    el("p", {className: "about"}, "내가 좋아하는 것들에는 어떤 공통점이 있을까요?"),
+    el("p", {className: "about"}, "익숙한 취향 속 미처 발견하지 못한 나의 모습과 새로운 가능성을 한 권의 매거진에 담았습니다."), preview)),
+    el("div", {className: "apply"}, el("p", {className: "gift"}, "사전 신청자를 위한 특별한 출시 할인 혜택을 준비하고 있습니다."), shop.open ? apply() : el("p", {className: "note"}, "출시 알림 신청은 아직 준비하고 있어요. 지금은 이메일을 받지 않아요.")));
+  return soon;
+}
+function peek() {
+  sheet(heading("매거진 미리보기"), el("p", {className: "note"}, "예시로 지어낸 답변으로 만든 샘플이에요. 여덟 쪽 중 네 쪽을 보여 드려요."),
+    ...[["표지"], ["취향 이야기"], ["추천 취미"], ["한 달 계획"]].map(([what], n) => el("img", {className: "leaf", src: `/preview/${n + 1}.webp`, alt: `매거진 샘플: ${what}`, width: 1400, height: 990, loading: "lazy"})));
+  bill.classList.add("wide");
+}
+const tick = (label, required = true) => { const check = el("input", {type: "checkbox", required}); return [check, el("label", {className: "agree"}, check, el("span", {}, label))]; };
+const mail_box = () => el("input", {type: "email", autocomplete: "email", inputMode: "email", placeholder: "name@example.com", maxLength: 254, required: true});
+// 답을 기다리는 동안 다시 눌리지 않고, 저장됐다는 답을 받았을 때만 끝났다고 알린다
+function letter(go, send, done, ...kids) {
+  const paper = el("form", {className: "paper"}, ...kids, go);
+  paper.onsubmit = async e => {
+    e.preventDefault();
+    paper.querySelector(".error")?.remove();
+    go.disabled = true;
+    try { const answer = await send(); paper.replaceWith(el("p", {className: "guess", role: "status"}, done(answer))); } catch (error) { complain(error, paper); }
+    go.disabled = false;
+  };
+  return paper;
+}
+// 동의하기 전에 알려야 하는 내용. 보관 기간처럼 중요한 것은 굵게 보인다.
+const terms = rows => el("dl", {className: "terms"}, ...rows.flatMap(([name, words]) => [el("dt", {}, name), el("dd", {className: name === "보관 기간" ? "strong" : ""}, words)]));
+function apply() {
+  const input = mail_box(), {launch: first, news: second} = shop.kinds;
+  const [age, zero] = tick("만 14세 이상이에요 (필수)"), [privacy, one] = tick("개인정보 수집 및 이용 동의 (필수)"), [transfer, two] = tick("개인정보 국외 이전 동의 (필수)");
+  const [launch, three] = tick(`광고성 정보 수신 동의: ${first} (필수)`), [news, four] = tick(`광고성 정보 수신 동의: ${second} (선택)`, false);
+  return el("div", {}, letter(el("button", {className: "key go"}, "출시 알림 신청하기"), async () => {
+    const answer = await api("/api/preorder", {email: input.value, age: age.checked, privacy: privacy.checked, transfer: transfer.checked, launch: launch.checked, news: news.checked});
+    count("signup");
+    return {...answer, agreed: [first, news.checked ? second : ""].filter(Boolean)};
+  }, a => `출시 알림을 신청했어요. 매거진이 나오면 이메일로 할인 혜택과 함께 알려 드릴게요.\n\n${a.from}에서 ${a.day}에 광고성 정보 수신 동의를 처리했어요.\n${a.agreed.map(t => "· " + t).join("\n")}\n\n이미 신청하신 주소라면 처음 신청이 그대로 유지돼요.`,
+    el("label", {className: "field"}, "이메일 주소", input), zero, one, terms(shop.privacy), two, el("details", {}, el("summary", {}, "받는 곳과 기간 보기"), terms(shop.transfer)),
+    three, four, el("p", {className: "note"}, "이메일로 보내 드리고, 언제든 그만 받을 수 있어요.")), trial("시험 화면이에요. 적은 주소는 이 컴퓨터에만 저장되고 메일은 보내지 않아요."));
+}
+function cancel() {
+  const input = mail_box(), [launch, one] = tick(`${shop.kinds.launch} 그만 받기 (할인 대상에서도 빠져요)`, false), [news, two] = tick(`${shop.kinds.news} 그만 받기`, false);
+  sheet(heading("어떤 안내를 그만 받을까요?"), letter(el("button", {className: "key go"}, "그만 받기"), () => api("/api/preorder/stop", {email: input.value, launch: launch.checked, news: news.checked}),
+    a => `${a.day}에 광고성 정보 수신 동의 철회를 처리했어요. 이 주소로는 고르신 안내를 보내지 않을게요. 받을 안내가 없으면 주소도 지워요.`, el("label", {className: "field"}, "신청한 이메일 주소", input), one, two), trial("시험 화면이에요."));
+}
+function sheet(...kids) {   // 위에 뜨는 창. 뒤로 가기를 눌러도 추천 결과는 그대로 두고 창만 닫힌다
+  const close = el("button", {type: "button"}, "닫기");
+  close.onclick = () => bill.close();
+  bill.classList.remove("wide");
+  bill.replaceChildren(el("div", {className: "card"}, el("div", {className: "top"}, el("span", {className: "latin"}, "THE PERSONAL EDITION"), close), ...kids.filter(Boolean)));
+  if (!bill.open) {
+    history.scrollRestoration = "manual";
+    history.pushState({order: true}, "");
+    bill.showModal();
+  }
+  bill.querySelector("h2")?.focus({preventScroll: true});
+}
+bill.onclick = e => { if (e.target === bill) bill.close(); };
+bill.onclose = () => { if (history.state?.order) history.back(); };
+addEventListener("popstate", () => { if (bill.open) bill.close(); });
+const trial = words => shop.test ? el("p", {className: "trial"}, words) : null;
+// 자판기와 추천 목록 아래에 이어 붙인다. 취향을 담았거나 하나라도 뽑은 뒤에 나온다.
+function below() {
+  const box = app.querySelector(".after"), h = featured();
+  if (!box) return;
+  if (h) box.replaceChildren(poster(h), ...({preorder: () => [coming()], order: () => [magazine()]}[shop?.edition] || (() => []))());
+  else box.replaceChildren();
+}
+
+/* ---- 맨 아래: 신청 취소와 처리방침. 신청을 받을 때만 보인다 ---- */
+const footer = document.querySelector("footer");
+const foot = (asking = false) => footer.hidden = asking || !footer.firstChild.childNodes.length;
 document.getElementById("logo").onclick = () => home().catch(complain);
 mineButton.onclick = () => collection().catch(complain);
-(async () => { keepFrom((await api("/api/collection")).mine); await home(); })().catch(complain);
+(async () => {
+  if (!once.get("seen")) { once.set("seen", "1"); count("visit"); }
+  const [info, mine] = await Promise.all([api("/api/shop").catch(() => null), api("/api/collection"), refill()]);   // 한꺼번에 불러서 첫 화면을 빨리 띄운다
+  shop = info;
+  if (shop?.edition === "order") await new Promise(done => document.head.append(el("script", {src: "/order.js", onload: () => { news(); done(); }})));
+  const links = [shop?.edition === "preorder" && shop.open ? act("신청 취소하기", async () => cancel(), "link") : null, shop?.policy ? el("a", {className: "link", href: "/privacy"}, "개인정보처리방침") : null].filter(Boolean);
+  if (links.length) footer.firstChild.append(el("div", {className: "under"}, ...links));
+  keepFrom(mine.mine);
+  await home();
+})().catch(complain);
 </script>
 </body>
 </html>

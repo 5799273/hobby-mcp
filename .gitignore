@@ -2,8 +2,27 @@
 __pycache__/
 .env
 *.db
+# 시험 주문과 구독 기록, 보내지 않은 메일
+shop_data/
 # 내 일정, 예산, 취미가 담긴 파일
 my_profile.json
 my_profile.tmp
 내_취미_메모*
 .DS_Store
+# 관리자 화면이 읽는 비밀 값 (.env.example만 올린다)
+.env.*
+!.env.example
+# 아직 팔지 않는 매거진 제작 프로그램과 주문. 공개 저장소에 올리지 않는다. 포스터가 쓰는 그림과 글꼴만 올린다
+/magazine/*
+!/magazine/fonts/
+!/magazine/objects/
+/shop/orders.py
+/shop/order_routes.py
+/shop/store.py
+/shop/test_services.py
+/mcp_client/order.js
+/test_shop.py
+/test_layout.py
+# 매거진 샘플과 표지. 매거진을 알리는 버전을 공개할 때 이 두 줄을 지우고 올린다
+/mcp_client/preview/
+/mcp_client/magazine_cover.webp

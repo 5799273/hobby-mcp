@@ -4,8 +4,10 @@ chat.py와 같은 MCP 서버에 연결한다. 질문이 고르는 방식이라 A
 이 컴퓨터에서만 열리고, 입력한 정보는 서버의 my_profile.json 하나에 저장된다.
 """
 
+import html
 import io
 import json
+import os
 import sys
 import threading
 import urllib.request
@@ -23,7 +25,7 @@ from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse, Response
+from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.routing import Route
 
 HERE = Path(__file__).resolve().parent
@@ -32,6 +34,12 @@ sys.path.append(str(SERVER.parent))
 # 그림 그리는 함수와 표 읽는 함수만 서버 폴더에서 빌려 쓴다
 from memo_image import OBJECTS, draw_memo  # noqa: E402
 from recommend import read_csv, traits  # noqa: E402
+
+sys.path.append(str(HERE.parent))
+from mcp_client.poster import SITE  # noqa: E402
+from shop import routes as shop  # noqa: E402
+from shop.db import Database  # noqa: E402
+from shop.signups import Signups  # noqa: E402
 
 PORT = 8000
 SHELF = 12  # 자판기에 진열하는 개수
@@ -47,8 +55,18 @@ async def call(request: Request, name: str, **arguments) -> dict:
     return json.loads(text)
 
 
+def page_text() -> str:
+    """화면 파일에 링크를 공유할 때 보이는 제목, 설명, 그림을 채운다. 말은 site.json에서 고친다."""
+    address, title, about = SITE["주소"], SITE["공유제목"], SITE["공유설명"]
+    tags = {"og:type": "website", "og:site_name": "INDEX : HOBBY", "og:locale": "ko_KR", "og:url": address + "/", "og:title": title, "og:description": about,
+            "og:image": f"{address}/og.jpg?v={SITE['그림판']}", "og:image:width": "1200", "og:image:height": "630", "og:image:alt": "INDEX : HOBBY 취미 자판기"}
+    lines = [f'<meta name="description" content="{html.escape(about)}">', '<meta name="twitter:card" content="summary_large_image">']
+    lines += [f'<meta property="{name}" content="{html.escape(value)}">' for name, value in tags.items()]
+    return (HERE / "web.html").read_text(encoding="utf-8").replace("<!--공유 정보-->", "\n".join(lines), 1)
+
+
 async def page(request: Request) -> Response:
-    return FileResponse(HERE / "web.html", headers={"Cache-Control": "no-store"})
+    return HTMLResponse(page_text(), headers={"Cache-Control": "no-store"})
 
 
 async def state(request: Request) -> Response:
@@ -161,13 +179,13 @@ async def wrong(request: Request, error: Exception) -> Response:
 
 
 class JsonOnly:
-    """POST는 JSON만 받는다. 다른 웹사이트는 허락 없이 이 형식을 보낼 수 없다."""
+    """POST는 JSON만 받는다. 다른 웹사이트는 허락 없이 이 형식을 보낼 수 없다. 수신거부(/stop)는 메일 앱이 부르므로 뺀다."""
 
     def __init__(self, app):
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] == "http" and scope["method"] == "POST":
+        if scope["type"] == "http" and scope["method"] == "POST" and scope["path"] != "/stop":
             if not dict(scope["headers"]).get(b"content-type", b"").startswith(b"application/json"):
                 return await JSONResponse({"error": "JSON만 받아요"}, status_code=415)(scope, receive, send)
         await self.app(scope, receive, send)
@@ -177,6 +195,15 @@ class JsonOnly:
 async def lifespan(app: Starlette):
     async with Client(StdioServerParameters(command=sys.executable, args=[str(SERVER)])) as mcp:
         app.state.mcp = mcp
+        # 이 컴퓨터에서는 B안을 시험용 저장소로 연다. INDEX_EDITION=free면 A안, order면 보류한 주문 시험이다.
+        os.environ.setdefault("INDEX_EDITION", "preorder")
+        if os.environ["INDEX_EDITION"] == "order":
+            from shop.order_routes import open_test_shop
+
+            open_test_shop(app, HERE.parent / "shop_data")
+        elif os.environ["INDEX_EDITION"] == "preorder":
+            app.state.db = Database(HERE.parent / "shop_data" / "signups.db")
+            app.state.signups = Signups(app.state.db)
         print(f"\n준비됐어요! 브라우저 주소창에 이 주소를 치세요: {ADDRESS}")
         print("이 창을 닫으면 꺼집니다.\n")
         if "--no-open" not in sys.argv:
@@ -199,6 +226,7 @@ app = Starlette(
         Route("/api/list", my_list, methods=["POST"]),
         Route("/api/erase", erase, methods=["POST"]),
         Route("/memo.{kind}", memo),
+        *shop.routes(call),
     ],
     middleware=[Middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1"]), Middleware(JsonOnly)],
     exception_handlers={ValueError: wrong, OSError: wrong},

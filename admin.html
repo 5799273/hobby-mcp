@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>INDEX : HOBBY 관리</title>
+<style>
+body{margin:0;background:#f3efe6;color:#232526;font:15px/1.6 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+main{max-width:1080px;margin:0 auto;padding:24px 20px 80px}h1{font-size:24px}h2{font-size:18px;margin:36px 0 8px;border-top:1px solid #232526;padding-top:16px}
+.wide{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid #c9c5bb;padding:7px 9px;text-align:left;white-space:nowrap}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+input,select,textarea{font:inherit;padding:9px;border:1px solid #8b857b;background:#fbf9f4;box-sizing:border-box}textarea,.full{width:100%}label{display:block;margin-top:12px;font-weight:700}
+button{font:inherit;font-weight:700;padding:9px 14px;border:1px solid #232526;background:none;cursor:pointer}button.go{background:#6e1f30;border-color:#6e1f30;color:#fff}button:disabled{opacity:.5}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}.sum{display:flex;flex-wrap:wrap;gap:8px 28px}.sum b{display:block;font-size:24px}
+.test{border-left:3px solid #6e1f30;padding-left:12px}#said{white-space:pre-line;background:#fbf9f4;border:1px solid #c9c5bb;padding:14px;margin-top:14px;overflow-wrap:anywhere}#said:empty{display:none}
+</style></head><body><main>
+<h1>INDEX : HOBBY 관리</h1><p class="test" id="mode"></p>
+<h2>숫자</h2><div class="row"><select id="days" aria-label="기간"><option value="1">오늘</option><option value="7" selected>최근 7일</option><option value="30">최근 30일</option><option value="90">최근 90일</option></select><button id="again">새로 고침</button></div>
+<div class="sum" id="sum"></div><h3>어디에서 왔나요</h3><div class="wide" id="places"></div><h3>날짜별</h3><div class="wide" id="daily"></div>
+<h2>구독자</h2><p>보기를 누르면 본 기록이 남아요. 최근에 신청한 사람부터 200명까지 보여요.</p>
+<div class="row"><input id="find" type="email" placeholder="이메일로 찾기 (비우면 전체)" aria-label="이메일로 찾기"><button id="see">보기</button><button id="retry">확인 메일 다시 보내기</button></div><div class="wide" id="people"></div>
+<h2>안내 메일</h2><p>동의한 사람에게만, 같은 편지는 한 번만 가요. 제목의 (광고), 보내는 사람 정보, 수신거부 주소는 저절로 붙어요.</p>
+<label>받을 사람<br><select id="kind"></select></label><label>제목<input id="subject" class="full" maxlength="100"></label><label>내용<textarea id="text" rows="9"></textarea></label>
+<div class="row"><button id="look">미리 보기</button><button id="test">나에게 시험 발송</button><label style="margin:0">이번에 최대 <input id="limit" type="number" value="90" min="1" max="5000" style="width:90px">명</label><button id="send" class="go" disabled>보내기</button></div>
+<div id="said" role="status"></div>
+</main><script>
+const $ = id => document.getElementById(id), el = (tag, text = "", cls = "") => Object.assign(document.createElement(tag), {textContent: text, className: cls});
+async function ask(path, body = {}) {
+  const answer = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}), data = await answer.json();
+  if (!answer.ok) throw Error(data.error);
+  return data;
+}
+function on(id, work) { $(id).onclick = async () => { $(id).disabled = true; try { await work(); } catch (e) { alert(e.message); } $(id).disabled = false; }; }
+function table(place, heads, rows, numeric = 1) {
+  const t = el("table"), top = t.createTHead().insertRow(), body = t.createTBody();
+  heads.forEach((h, i) => top.append(el("th", h, i >= numeric ? "n" : "")));
+  for (const row of rows) { const r = body.insertRow(); row.forEach((v, i) => { const c = r.insertCell(); if (v instanceof Node) c.append(v); else c.textContent = v; if (i >= numeric) c.className = "n"; }); }
+  $(place).replaceChildren(rows.length ? t : el("p", "아직 없어요."));
+}
+let info;
+async function numbers() {
+  info = await ask("/numbers", {days: +$("days").value});
+  $("mode").textContent = (info.test ? "시험 기록이에요. 실제 신청이 아니에요." : "실제 데이터베이스에 연결되어 있어요.") + (info.mail ? " 메일 서비스도 연결되어 있어요." : " 메일 서비스는 연결되지 않았어요.");
+  $("sum").replaceChildren(...Object.entries(info.people).map(([name, n]) => { const p = el("p", name); p.prepend(el("b", n)); return p; }));
+  const keys = Object.keys(info.events), heads = Object.values(info.events), row = r => [r.name, ...keys.map(k => r.counts[k] || 0)];
+  table("places", ["온 곳", ...heads], info.places.map(row)); table("daily", ["날짜", ...heads], info.daily.map(row));
+  if (!$("kind").options.length) $("kind").append(...Object.entries(info.kinds).map(([k, name]) => new Option(name + "에 동의한 사람", k)));
+}
+const day = t => t ? new Date(t).toLocaleString("ko-KR", {dateStyle: "short", timeStyle: "short"}) : "";
+async function people() {
+  const {people: found} = await ask("/people", {find: $("find").value});
+  table("people", ["이메일", "신청한 때", "출시·할인 동의", "새 소식 동의", "할인 대상", "확인 메일", "안내 판", ""], found.map(p => {
+    const out = el("button", "모두 그만 보내고 지우기");
+    out.onclick = async () => { if (confirm(p.email + "의 신청을 지울까요? 되돌릴 수 없어요.")) try { await ask("/withdraw", {code: p.code, launch: true, news: true}); await people(); await numbers(); } catch (e) { alert(e.message); } };
+    return [p.email, day(p.applied), day(p.launch), day(p.news), p.discount ? "예" : "", day(p.told), p.notice, out];
+  }), 9);
+}
+const paper = extra => ({kind: $("kind").value, subject: $("subject").value, text: $("text").value, ...extra});
+let left = null;
+for (const id of ["kind", "subject", "text"]) $(id).oninput = () => { left = null; $("send").disabled = true; };
+on("again", numbers); on("see", people);
+on("retry", async () => { const r = await ask("/confirm"); alert(`${r.tried}명에게 다시 보내 봤어요. 아직 못 받은 사람: ${r.left}명`); await numbers(); });
+on("look", async () => { const r = await ask("/letter", paper({do: "look"})); left = r.left; $("said").textContent = `받을 사람 ${left}명\n\n제목: ${r.subject}\n\n${r.text}`; $("send").disabled = !left; });
+on("test", async () => { $("said").textContent = (await ask("/letter", paper({do: "test"}))).done; });
+$("send").onclick = async () => {
+  const n = Math.min(left, +$("limit").value);
+  if (!confirm(`${n}명에게 진짜로 보낼까요? 보낸 메일은 되돌릴 수 없어요.`)) return;
+  $("send").disabled = true;
+  try { const r = await ask("/letter", paper({do: "send", left, limit: n})); left = r.left; $("said").textContent = `${r.done}\n남은 사람 ${left}명`; } catch (e) { alert(e.message); }
+  $("send").disabled = !left;
+};
+numbers().catch(e => alert(e.message));
+</script></body></html>
