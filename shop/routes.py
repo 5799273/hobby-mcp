@@ -16,7 +16,7 @@ from starlette.requests import Request
 from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from starlette.routing import Route
 
-from mcp_client.poster import draw_poster
+from mcp_client.poster import RANKS, draw_poster
 from mcp_client import taste
 from mcp_client.result import draw_result
 from mcp_server.recommend import read_csv
@@ -185,11 +185,13 @@ def routes(call) -> list[Route]:
         return FileResponse(FILES / "magazine_cover.webp", media_type="image/webp", headers=CACHED)
 
     async def poster(request: Request) -> Response:
-        """취향 포스터. 취미마다 하나로 정해져 있어서 누가 받아도 같고, 개인 정보가 없다. ?save=1 이면 다운로드된다."""
+        """취향 포스터. 취미와 추천 순위로 정해져 있어서 누가 받아도 같고, 개인 정보가 없다. ?rank=4 이면 NO.4 탭을 붙이고, ?save=1 이면 다운로드된다."""
         hobby = next((h for h in read_csv("hobbies.csv") if h["번호"] == request.path_params["number"]), None)
         if not hobby:
             return Response(status_code=404)
-        picture = await asyncio.to_thread(draw_poster, hobby["번호"], hobby["이름"])
+        rank = request.query_params.get("rank", "")
+        rank = int(rank) if rank in {str(n + 1) for n in range(len(RANKS))} else 0
+        picture = await asyncio.to_thread(draw_poster, hobby["번호"], hobby["이름"], rank)
         saved = {"Content-Disposition": f'attachment; filename="INDEX_HOBBY_{hobby["번호"]}.jpg"'} if request.query_params.get("save") else {}
         return Response(picture, media_type="image/jpeg", headers=CACHED | saved)
 

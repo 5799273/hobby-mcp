@@ -9,6 +9,7 @@ import httpx2 as httpx
 from PIL import Image
 
 from app import app
+from mcp_client.poster import RANKS
 
 HERE = Path(__file__).resolve().parent
 
@@ -31,6 +32,9 @@ async def main():
     before = {p.name for p in HERE.rglob("*") if p.is_file() and "__pycache__" not in str(p)}
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="https://test") as web:
         assert "data-online" in (await web.get("/")).text
+        text = (await web.get("/")).text
+        assert all(color in text for color in RANKS)  # 화면의 번호 탭과 포스터의 순위 탭은 같은 색이다
+        assert not any(word in text for word in ("지금 조건에는 걸려요", "걸리는 점이 있어요", "지금 조건으로 할 수 있어요"))  # 희망 취미를 할 수 있는지 단정하지 않는다
         assert (await web.get("/object/069.webp")).status_code == 200
         a, b = Visitor(web), Visitor(web)
 

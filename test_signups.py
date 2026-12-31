@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import httpx2 as httpx
-from PIL import Image
+from PIL import Image, ImageChops, ImageColor, ImageStat
 
 import admin
 from app import app, web
@@ -48,6 +48,10 @@ async def pages(client):
     shown, saved = await client.get("/poster/086.jpg"), await client.get("/poster/086.jpg?save=1")
     assert Image.open(io.BytesIO(shown.content)).size == (2160, 2700) and shown.headers["content-type"] == "image/jpeg"
     assert "content-disposition" not in shown.headers and "INDEX_HOBBY_086.jpg" in saved.headers["content-disposition"]
+    ranked, kept = await client.get("/poster/086.jpg?rank=4"), await client.get("/poster/086.jpg?rank=4&save=1")
+    assert ranked.content == kept.content != shown.content and "INDEX_HOBBY_086.jpg" in kept.headers["content-disposition"]
+    for odd in ("0", "7", "-1", "4.0", "x", ""):  # 순위가 아니면 탭 없는 포스터
+        assert (await client.get(f"/poster/086.jpg?rank={odd}")).content == shown.content, odd
     for wrong in ("/poster/035.jpg", "/poster/..%2fapp.jpg", "/order.js", "/admin.html", "/people"):
         assert (await client.get(wrong)).status_code == 404, wrong
 
@@ -317,6 +321,15 @@ def posters():
         assert at["남은 폭"] >= 0 and at["이름"] >= 26, h["이름"]
         assert at["이름표"][2] < 560 and thing[0] > 60 and thing[1] > 700 and max(thing[2] - thing[0], thing[3] - thing[1]) > 340, h["이름"]
     assert not re.search(r"localhost|127\.0", web.page_text())
+    # 순위 탭: 탭 자리 밖은 한 점도 바뀌지 않고, 제목의 콜론과 오른쪽 여백을 지킨다
+    plain, z = poster.compose("081", "명상")[0], poster.Z
+    left, right, high = poster.WIDE - poster.SIDE - poster.TAB, poster.WIDE - poster.SIDE, poster.BAND + poster.FILM
+    assert left - 795 >= 12 and abs(poster.TAB / poster.BAND - 3.2) < 0.05 and len(set(poster.RANKS)) == 6
+    for n, color in enumerate(poster.RANKS, 1):
+        drawn = poster.compose("081", "명상", n)[0]
+        assert ImageChops.difference(plain, drawn).getbbox() == (left * z, 0, right * z, high * z), n
+        band = ImageStat.Stat(drawn.crop(((left + 12) * z, 4 * z, (left + 40) * z, 60 * z))).mean
+        assert all(abs(a - b) < 1.5 for a, b in zip(band, ImageColor.getrgb(color))), (n, band)
 
 
 def on_postgres(url: str):

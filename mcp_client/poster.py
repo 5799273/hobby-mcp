@@ -19,10 +19,13 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 SITE = json.loads((HERE / "site.json").read_text(encoding="utf-8"))
 SERIF, SANS = ROOT / "magazine" / "fonts" / "NotoSerifKR-Medium.ttf", ROOT / "mcp_server" / "fonts" / "NotoSansKR-Regular.ttf"
+BOLD = SANS.with_name("NotoSansKR-Bold.ttf")
 Z = 2  # 두 배 크기로 그린다
 WIDE, HIGH, SIDE = 1080, 1350, 60
 PAPER, INK, SOFT, POINT, WHITE, EDGE = "#f3efe6", "#232526", "#655f58", "#6e1f30", "#fbf9f4", "#c9c5bb"
 FLOOR, LINE = 1158, 1172  # 그림이 놓이는 자리, 문구 위의 가는 선
+RANKS = ("#762f40", "#a54c35", "#926619", "#596c42", "#356477", "#725373")  # 추천 순위 NO.1에서 NO.6까지의 색
+TAB, BAND, FILM = 208, 65, 83  # 순위 탭의 너비, 색 띠와 투명 필름의 높이. 제목의 콜론(오른쪽 끝 795)에 닿지 않는 크기다
 
 # 영문 글자 그림(poster_type.png)의 자리. 그림 안의 픽셀로 적는다. make_type.py와 함께 쓴다.
 WORD, NUMBER, CAP = 40, 32, 38  # 이름표 글자 크기 둘, 이름표 칸 위에서 첫 줄 기준선까지
@@ -119,8 +122,29 @@ def put_thing(sheet: Image.Image, number: str, clear: list[tuple[int, ...]]) -> 
     return spot[0] / Z, spot[1] / Z, WIDE - 34, FLOOR
 
 
-def compose(number: str, name: str) -> tuple[Image.Image, dict]:
-    """포스터 그림과, 시험할 때 보는 자리들"""
+@cache
+def rank_tab(rank: int) -> Image.Image:
+    """종이 위쪽에 붙이는 순위 탭. 위는 색 띠, 아래는 종이가 비치는 필름이다. 네 배로 그린 뒤 줄여 가장자리를 매끄럽게 한다."""
+    k = 4 * Z
+    wide, band, high = TAB * k, BAND * k, (BAND + FILM) * k
+    shape = Image.new("L", (wide, high))
+    ImageDraw.Draw(shape).rounded_rectangle([0, 0, wide - 1, high - 1], 11 * k, fill=255)
+    # 필름: 거의 투명한 흰색. 왼쪽 위에서 오른쪽 아래로 갈수록 광택이 옅어진다
+    shine = Image.linear_gradient("L").rotate(45, expand=True).crop((90, 90, 272, 272)).resize((wide, high), Image.Resampling.BICUBIC)
+    tab = Image.merge("RGBA", (*Image.new("RGB", (wide, high), "#ffffff").split(), shine.point([round(96 - 72 * v / 255) for v in range(256)])))
+    draw = ImageDraw.Draw(tab)
+    draw.rounded_rectangle([0, 0, wide - 1, high - 1], 11 * k, outline=(120, 112, 100, 92), width=k)  # 필름의 얇은 경계
+    draw.rounded_rectangle([k, k, wide - 1 - k, high - 1 - k], 10 * k, outline=(255, 255, 255, 150), width=k)
+    draw.rectangle([0, 0, wide, band - 1], fill=RANKS[rank - 1])
+    face = font(BOLD, 37 * 4)
+    left, top, right, bottom = draw.textbbox((0, 0), f"NO.{rank}", font=face)
+    draw.text(((wide - left - right) / 2, (band - top - bottom) / 2), f"NO.{rank}", font=face, fill="#ffffff")
+    tab.putalpha(ImageChops.multiply(tab.getchannel("A"), shape))
+    return tab.resize((TAB * Z, (BAND + FILM) * Z), Image.Resampling.LANCZOS)
+
+
+def compose(number: str, name: str, rank: int = 0) -> tuple[Image.Image, dict]:
+    """포스터 그림과, 시험할 때 보는 자리들. rank는 추천 순위(1에서 6). 0이면 탭을 붙이지 않는다."""
     sheet, row = paper().copy(), words()[number]
     word, index = tags(list(words()).index(number))
     small, big = label(index, 1062, 62), label(word, 990, 130 if "/" in row["영문"] else 84)
@@ -135,12 +159,14 @@ def compose(number: str, name: str) -> tuple[Image.Image, dict]:
     while size > 20 and font(SERIF, size).getlength(name) > room:
         size -= 1
     draw.text(((WIDE - SIDE) * Z, 1230 * Z), name, font=font(SERIF, size), fill=POINT, anchor="rs")
+    if rank:
+        sheet.paste(rank_tab(rank), ((WIDE - SIDE - TAB) * Z, 0), rank_tab(rank))
     copy = [font(SERIF, 46).getlength(line) / Z for line in lines]
     return ImageChops.add(sheet, grain(), 1, -128), {"그림": thing, "이름표": big, "번호": small, "카피": copy, "이름": size, "남은 폭": room - font(SERIF, size).getlength(name)}
 
 
-@lru_cache(maxsize=128)  # 취미마다 한 번만 그린다
-def draw_poster(number: str, name: str) -> bytes:
+@lru_cache(maxsize=128)  # 취미와 순위마다 한 번만 그린다
+def draw_poster(number: str, name: str, rank: int = 0) -> bytes:
     out = io.BytesIO()
-    compose(number, name)[0].save(out, "JPEG", quality=88, optimize=True)
+    compose(number, name, rank)[0].save(out, "JPEG", quality=88, optimize=True)
     return out.getvalue()
