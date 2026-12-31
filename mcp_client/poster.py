@@ -93,13 +93,19 @@ def soft_edge(size: tuple[int, int]) -> Image.Image:
     return ImageChops.multiply(across.resize(size), down.resize(size))
 
 
-def put_thing(sheet: Image.Image, number: str, clear: list[tuple[int, ...]]) -> tuple[float, ...]:
-    """오브제를 오른쪽 아래에 가장 크게 놓는다. 이름표가 그림을 가리면 가리지 않을 때까지 조금씩 줄인다."""
+def cut_out(number: str) -> tuple[Image.Image, Image.Image]:
+    """오브제 그림과, 그림자를 뺀 부분"""
     thing = Image.open(ROOT / "magazine" / "objects" / f"{number}.webp").convert("RGBA")
     thing = thing.crop(thing.getbbox())
     alpha = thing.getchannel("A")
-    solid = alpha.point(lambda a: 255 * (a > 200))  # 옅은 그림자는 이름표에 닿아도 된다
+    solid = alpha.point(lambda a: 255 * (a > 200))
     thing.putalpha(Image.composite(alpha, ImageChops.multiply(alpha, soft_edge(thing.size)), solid))
+    return thing, solid
+
+
+def put_thing(sheet: Image.Image, number: str, clear: list[tuple[int, ...]]) -> tuple[float, ...]:
+    """오브제를 오른쪽 아래에 가장 크게 놓는다. 이름표가 그림을 가리면 가리지 않을 때까지 조금씩 줄인다."""
+    thing, solid = cut_out(number)  # 옅은 그림자는 이름표에 닿아도 된다
     k = min(800 / thing.width, 446 / thing.height)
     for _ in range(12):
         left, top = WIDE - 34 - thing.width * k, FLOOR - thing.height * k

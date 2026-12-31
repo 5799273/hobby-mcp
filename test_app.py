@@ -1,9 +1,11 @@
 """배포용 app.py 시험. 두 사람이 동시에 써도 정보가 섞이지 않고, 서버에 아무것도 남지 않는지 본다."""
 
 import asyncio
+import io
 from pathlib import Path
 
 import httpx2 as httpx
+from PIL import Image
 
 from app import app
 
@@ -45,6 +47,12 @@ async def main():
             memo = await web.post(f"/memo.{kind}", json={"me": a.me})
             assert memo.status_code == 200 and memo.content.startswith(start)
             assert kind == "jpg" or ("독서" in memo.text and "수영" not in memo.text)
+        for many in (1, 3, 5, 12, 40):  # 추천 결과 그림. 12개까지만 그린다
+            items = [{"번호": f"{n + 36:03}", "묶음": "새로운 분야", "이유": "차분한 취미는 혼자 하고 싶다고 하신 점에 맞아요. " * 9} for n in range(many)]
+            sheet = await web.post("/result.jpg", json={"me": None, "body": {"items": items}})
+            assert sheet.status_code == 200 and Image.open(io.BytesIO(sheet.content)).size == (3508, 2480) and sheet.headers["cache-control"] == "no-store"
+        for bad in ({"items": []}, {"items": [{"번호": "035"}]}, {"items": [{"번호": "../x"}]}, {}, None):
+            assert (await web.post("/result.jpg", json={"me": None, "body": bad})).status_code in (400, 405), bad
         await a.api("/api/forget", {})
         assert (await a.api("/api/collection"))["mine"]["해보고_싶은_취미"] == ["도예"]  # 답변만 지우면 목록은 남는다
         await a.api("/api/erase", {})

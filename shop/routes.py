@@ -17,6 +17,7 @@ from starlette.responses import FileResponse, HTMLResponse, JSONResponse, Respon
 from starlette.routing import Route
 
 from mcp_client.poster import draw_poster
+from mcp_client.result import MOST, draw_result
 from mcp_server.recommend import read_csv
 
 from . import mail, settings
@@ -191,6 +192,16 @@ def routes(call) -> list[Route]:
         saved = {"Content-Disposition": f'attachment; filename="INDEX_HOBBY_{hobby["번호"]}.jpg"'} if request.query_params.get("save") else {}
         return Response(picture, media_type="image/jpeg", headers=CACHED | saved)
 
+    async def result(request: Request) -> Response:
+        """추천 결과 한 장. 화면에 보이는 것을 받아 그려서 바로 돌려주고 남기지 않는다."""
+        names, items = {h["번호"]: h["이름"] for h in read_csv("hobbies.csv")}, []
+        for item in (await request.json())["items"][:MOST]:
+            title, why = (" ".join(str(item.get(key) or "").split()) for key in ("묶음", "이유"))
+            items.append({"번호": item["번호"], "이름": names[item["번호"]], "묶음": title[:40], "이유": why[:200]})
+        if not items:
+            return JSONResponse({"error": "저장할 추천이 없어요."}, status_code=400)
+        return Response(await asyncio.to_thread(draw_result, items), media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
     def file(name: str, media: str):
         async def send(request: Request) -> Response:
             return FileResponse(FILES / name, media_type=media, headers=CACHED)
@@ -205,7 +216,7 @@ def routes(call) -> list[Route]:
     return [
         Route("/api/shop", answer(info)), Route("/api/count", answer(tally), methods=["POST"]), Route("/api/tidy", answer(tidy)),
         Route("/api/preorder", answer(preorder), methods=["POST"]), Route("/api/preorder/stop", answer(withdraw), methods=["POST"]),
-        Route("/stop", stop, methods=["GET", "POST"]), Route("/privacy", privacy), Route("/preview/{number}.webp", leaf), Route("/poster/{number}.jpg", poster),
+        Route("/stop", stop, methods=["GET", "POST"]), Route("/privacy", privacy), Route("/preview/{number}.webp", leaf), Route("/poster/{number}.jpg", poster), Route("/result.jpg", result, methods=["POST"]),
         Route("/og.jpg", file("og.jpg", "image/jpeg")), Route("/magazine-cover.webp", cover), Route("/serif.woff2", file("fonts/serif.woff2", "font/woff2")),
         *more,
     ]

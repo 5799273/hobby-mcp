@@ -188,6 +188,8 @@ dt{color:var(--soft)}
 .serif{font-family:"Index Serif","AppleMyungjo","Batang",serif;font-weight:500}
 .after{max-width:920px;margin:0 auto}
 .after:not(:empty){margin-top:72px}
+.sheet{margin:16px 0 0}
+.sheet img{display:block;width:100%;height:auto;box-shadow:0 0 0 1px #ddd7cb}
 .poster{display:grid;gap:20px;justify-items:center}
 .poster img{display:block;width:min(320px,76vw);height:auto;aspect-ratio:4/5;background:var(--paper);box-shadow:0 26px 34px -26px #4a372b99,0 0 0 1px #ddd7cb}
 .poster .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;width:min(440px,100%)}
@@ -775,9 +777,29 @@ function list() {
       b.onclick = () => openCard(h);
       return b;
     }))),
+    el("div", {className: "saves", style: "grid-template-columns:1fr"}, keepResult())), el("div", {className: "after"}), el("div", {className: "shelf"},
     out.length ? el("section", {}, el("h3", {}, "조건에 맞지 않아 뺀 취미"), ...out.map(([reason, names]) => el("p", {className: "out"}, el("strong", {}, `${reason} (${names.length}개) `), names.join(", ")))) : null,
-    el("div", {className: "under", style: "justify-content:flex-start"}, button("자판기로 돌아가기", home, "link"))), el("div", {className: "after"}));
+    el("div", {className: "under", style: "justify-content:flex-start"}, button("자판기로 돌아가기", home, "link"))));
   below();
+}
+// 화면에 보이는 추천을 그대로 보내 A4 가로 그림 한 장으로 받는다. 서버에는 남지 않는다.
+function keepResult() {
+  return button("추천 결과 JPG로 저장하기 ↓", async () => {
+    const body = {items: groups.flatMap(g => g["추천"].map(h => ({번호: h["번호"], 묶음: g["제목"], 이유: why(h)[0]})))};
+    const answer = await fetch("/result.jpg", post(online ? {me: null, body} : body)).catch(() => null);
+    if (!answer?.ok) throw Error("추천 결과를 그림으로 만들지 못했어요. 다시 눌러 주세요.");
+    const src = URL.createObjectURL(await answer.blob());
+    if (INSIDE) {   // 앱 안의 브라우저는 파일을 저장하지 못하는 일이 많아서 그림을 보여 준다
+      app.querySelector(".sheet")?.remove();
+      app.querySelector(".saves").after(el("figure", {className: "sheet"}, el("img", {src, alt: "추천 결과", width: 3508, height: 2480}), el("figcaption", {className: "note"}, "그림을 길게 눌러 저장해 주세요. 저장되지 않으면 화면을 캡처해 주세요.")));
+      return;
+    }
+    const link = el("a", {href: src, download: "INDEX_HOBBY_추천결과.jpg"});
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(src), 60000);
+  }, "btn go");
 }
 
 /* ---- INDEX 카드 ---- */
