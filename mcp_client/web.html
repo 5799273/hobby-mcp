@@ -158,7 +158,6 @@ dt{color:var(--soft)}
 .row img{width:76px}
 .row strong,.row b,.row .note{display:block}
 .row b{font-size:13px;color:var(--point)}
-.out{margin-top:8px}
 .saves{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:420px;margin-top:14px}
 .error{color:var(--point);font-weight:700;margin-top:18px}
 @media(min-width:960px){.home{grid-template-columns:1fr min(590px,53vw);gap:clamp(28px,4vw,56px);align-items:start}.home h1{font-size:min(118px,9.4vw)}.home .word{position:sticky;top:40px;padding-top:20px}
@@ -195,15 +194,19 @@ dt{color:var(--soft)}
 .after:not(:empty){margin-top:72px}
 .sheet{margin:20px 0 0;padding:clamp(14px,4vw,40px);background:#e4ddcf}
 .sheet img{display:block;width:auto;max-width:100%;height:auto;max-height:78vh;margin:0 auto;box-shadow:0 18px 30px -22px #4a372b99}
-/* 뽑은 포스터: 포스터에 붙은 순위 탭과 같은 모양의 작은 탭. 뽑기 전에는 회색이다. */
-.mine{width:min(320px,100%);margin:0 auto 26px}
+/* 뽑은 취미의 번호 탭과 추천 목록 버튼. 넓은 화면에서는 슬로건 아래 왼쪽, 좁은 화면에서는 자판기 아래에 놓인다. */
+.mine{width:min(400px,100%);margin:0 auto}
 .mine p{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;font-weight:700}
 .mine p b{font-size:14px;letter-spacing:.04em;color:var(--point)}
 .tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px}
-.tabs button{height:48px;padding:0;border:1px solid #cfc8bb;border-radius:4px;overflow:hidden;background:linear-gradient(var(--tab) 26px,#fffdf9a6 26px);color:#fff;font-size:11.5px;line-height:26px;font-weight:700;display:flex;justify-content:center;align-items:flex-start;position:relative}
+.tabs button{height:56px;padding:0;border:1px solid #cfc8bb;border-radius:4px;overflow:hidden;background:linear-gradient(var(--tab) 26px,#fffdf9a6 26px);color:#fff;font-size:11.5px;line-height:26px;font-weight:700}
+.tabs button span{display:block;height:26px}
+.tabs button span+span{height:28px;line-height:28px;font-size:14px;color:var(--ink)}
 .tabs button:disabled{--tab:#dedad1!important;color:#77716a;cursor:default}
-.tabs [aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
-.tabs [aria-pressed=true]::after{content:"";position:absolute;left:50%;top:33px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;background:var(--ink)}
+.tabs button:disabled span+span{color:#6b665f}
+.mine .key{width:100%;margin-top:18px}
+@media(max-width:959px){.home .word{display:contents}.home .word .motto{margin-top:2px}.home .mine{order:1}}
+@media(min-width:960px){.home .mine{margin:38px 0 0}}
 .poster{display:grid;gap:20px;justify-items:center}
 .poster img{display:block;width:min(320px,76vw);height:auto;aspect-ratio:4/5;background:var(--paper);box-shadow:0 26px 34px -26px #4a372b99,0 0 0 1px #ddd7cb}
 .poster .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;width:min(440px,100%)}
@@ -492,8 +495,8 @@ function josa(word, closed, open) {
 
 /* ---- 자판기 ---- */
 let groups = [], sold = new Set(), chosen = false;   // 진열된 묶음, 나간 번호, 취향을 담았는지
-let extra = {};   // 뺀 취미, 해 보고 싶다던 취미(bonus), 참고할 점
-let found = new Set(), last = null;   // 이 추천에서 뽑은 포스터의 번호(다시 채워도 남는다), 마지막으로 뽑은 취미
+let extra = {};   // 해 보고 싶다던 취미(bonus), 참고할 점
+let found = new Set(), last = null;   // 이 추천에서 뽑은 취미의 번호(다시 채워도 남는다), 마지막으로 뽑은 취미
 const TABS = ["#762f40", "#a54c35", "#926619", "#596c42", "#356477", "#725373"];   // NO.1에서 NO.6. poster.py의 RANKS와 같다
 const stock = () => groups.flatMap(g => g["추천"]);
 const goods = () => chosen ? stock().slice(0, TABS.length) : stock();   // 자판기에 넣는 것. 추천은 순위 탭이 있는 여섯 가지까지
@@ -522,11 +525,11 @@ async function home() {
   }
   const left = () => inside.filter(h => !sold.has(h["번호"]));
   const display = el("p", {className: "display" + (chosen ? " sets" : ""), role: "status"}, ...(chosen ? progress()
-    : [el("strong", {}, "어쩌면 당신이 좋아할 취미를 추천드릴게요."), "추천 취미 뽑기를 눌러 내용을 입력해주세요."]));
+    : [el("strong", {}, "어쩌면 당신이 좋아할 취미를 추천드릴게요."), "추천 카드 뽑기를 눌러 내용을 입력해주세요."]));
   const drop = el("div", {className: "drop"}), flap = el("div", {className: "flap latin", ariaHidden: "true"}, el("span", {}, "PUSH"));
   const tray = el("div", {className: "tray"}, drop, flap);   // 배출구: 안쪽 바닥과 그 앞의 반투명 덮개
-  const pull = button(chosen ? "추천 취미 뽑기" : "랜덤 뽑기", vend, chosen ? "key go" : "key");
-  const taste = button(chosen ? "취향 다시 담기" : "추천 취미 뽑기", start, chosen ? "key" : "key go");
+  const pull = button(chosen ? "추천 카드 뽑기" : "랜덤 뽑기", vend, chosen ? "key go" : "key");
+  const taste = button(chosen ? "취향 다시 담기" : "추천 카드 뽑기", start, chosen ? "key" : "key go");
 
   async function vend() {
     let rest = left();
@@ -542,7 +545,7 @@ async function home() {
     drop.replaceChildren();
     tray.classList.remove("full");
     display.style.minHeight = display.offsetHeight + "px";   // 글이 짧아져도 버튼이 움직이지 않게
-    display.textContent = "취향 포스터가 나오는 중이에요.";
+    display.textContent = "취미가 나오는 중이에요.";
     if (!still) {
       const down = tray.getBoundingClientRect().top - piece.getBoundingClientRect().top;
       cell.classList.add("moving");
@@ -558,7 +561,7 @@ async function home() {
       await out.animate([{transform: "translateY(-115%) rotate(-7deg)", easing: "cubic-bezier(.5,0,.9,.6)"}, {transform: "none", offset: .55, easing: "ease-out"}, {transform: "translateY(-9%) rotate(2deg)", offset: .75, easing: "ease-in"}, {transform: "none"}], {duration: 620}).finished;
       await flap.animate([{transform: "none", easing: "ease-out"}, {transform: "rotateX(-32deg)", offset: .45, easing: "ease-in-out"}, {transform: "rotateX(4deg)", offset: .85}, {transform: "none"}], {duration: 760}).finished;
     } else await wait(250);
-    if (chosen) found.add(h["번호"]);
+    if (chosen) { found.add(h["번호"]); app.querySelector(".mine")?.replaceWith(mine()); }
     last = h;
     display.replaceChildren(...progress());
     if (!left().length) pull.textContent = "다시 채우기";
@@ -568,24 +571,23 @@ async function home() {
   foot();
   app.replaceChildren(el("div", {className: "home"},
     el("div", {className: "word"}, el("h1", {className: "latin", ariaLabel: "INDEX : HOBBY"}, el("span", {}, "INDEX :"), el("span", {}, "HOBBY")),
-      motto()),
+      motto(), chosen ? mine() : null),
     el("div", {}, el("div", {className: "machine"}, glass,
       el("div", {className: "panel"}, el("div", {className: "mark latin", ariaHidden: "true"}, el("span", {}, "INDEX : HOBBY")), el("div", {}, display, el("div", {className: "keys"}, ...(chosen ? [pull, taste] : [taste, pull, el("p", {className: "hint"}, "취향 입력 없이 바로 뽑을 수 있어요.")])))), tray),
       el("div", {className: "under"},
         chosen ? bonus() : null,
-        chosen ? button("추천 목록 보기", async () => list(), "link") : null,
         chosen ? button("랜덤 뽑기", async () => { await refill(); await home(); }, "link") : null))), el("div", {className: "after"}));
   below();
 }
 
-// 자판기 안내. 뽑은 차례가 아니라 추천 순위를 NO.로 적고, 남은 수는 뽑은 포스터의 수로 센다.
+// 자판기 안내. 뽑은 차례가 아니라 추천 순위를 NO.로 적고, 남은 수는 뽑은 취미의 수로 센다.
 function progress() {
   const all = goods().length, rest = all - found.size, say = (title, ...lines) => [el("strong", {}, title), ...lines.map(t => el("span", {}, t))];
-  if (!last) return say(`당신을 위한 취미 ${all}가지를 준비했어요.`, all > 1 ? "하나씩 뽑아 취향 포스터를 만나보세요." : "뽑아서 취향 포스터를 만나보세요.");
-  if (!chosen) return say(last["이름"], "취향 포스터가 도착했어요.");
+  if (!last) return say(`당신을 위한 취미 ${all}가지를 준비했어요.`, all > 1 ? "하나씩 뽑아 확인해 보세요." : "뽑아서 확인해 보세요.");
+  if (!chosen) return say(last["이름"], "취미가 도착했어요.");
   const title = `NO.${rank(last)} ${last["이름"]}`;
-  if (!rest) return say(title, all > 1 ? `${all}장의 취향 포스터를 모두 발견했어요.` : "취향 포스터를 발견했어요.", "마음에 드는 포스터를 저장해 보세요.");
-  return say(title, (found.size === 1 ? "첫 번째 " : "") + "취향 포스터가 도착했어요.", rest === 1 ? "마지막 취향 포스터를 뽑아보세요." : `아직 ${rest}장이 남아 있어요.`);
+  if (!rest) return say(title, all > 1 ? `${all}가지 취미를 모두 발견했어요.` : "취미를 발견했어요.", "추천 목록에서 한눈에 볼 수 있어요.");
+  return say(title, (found.size === 1 ? "첫 번째 " : "") + "취미가 도착했어요.", rest === 1 ? "마지막 취미를 뽑아보세요." : `아직 ${rest}가지가 남아 있어요.`);
 }
 
 /* ---- 취향 담기 ---- */
@@ -857,7 +859,6 @@ const left_out = excluded => { const all = Object.entries(excluded || {}).sort((
 
 /* ---- 추천 목록 ---- */
 function list() {
-  const out = Object.entries(extra.excluded || {});
   show(el("div", {className: "shelf"}, heading("이런 취미는 어떠세요?"), el("p", {className: "note"}, "마음에 드는 것을 누르면 카드가 열려요. 비용과 시간은 어림값이에요."),
     ...groups.map(g => el("section", {}, el("h3", {}, g["제목"]), ...g["추천"].map(h => {
       const b = el("button", {type: "button", className: "row"}, picture(h), el("span", {}, el("b", {className: "latin"}, `INDEX ${h["번호"]}`), el("strong", {}, h["이름"]), el("span", {className: "note"}, why(h)[0])));
@@ -865,7 +866,6 @@ function list() {
       return b;
     }))),
     el("div", {className: "saves", style: "grid-template-columns:1fr"}, keepResult())), el("div", {className: "after"}), el("div", {className: "shelf"},
-    out.length ? el("section", {}, el("h3", {}, "조건에 맞지 않아 뺀 취미"), ...out.map(([reason, names]) => el("p", {className: "out"}, el("strong", {}, `${reason} (${names.length}개) `), names.join(", ")))) : null,
     el("div", {className: "under", style: "justify-content:flex-start"}, button("자판기로 돌아가기", home, "link"))));
   below();
 }
@@ -1015,17 +1015,18 @@ function rank(h) {
   const n = chosen ? stock().findIndex(x => x["번호"] === h["번호"]) + 1 : 0;
   return n <= TABS.length ? n : 0;
 }
-// 포스터 위의 수집 현황. 뽑은 번호를 누르면 그 포스터를 다시 보여 준다. 저장하는 그림에는 들어가지 않는다.
-function mine(h) {
-  const all = goods(), now = h ? rank(h) : 0;
-  return el("section", {className: "mine", ariaLabel: "나의 취향 포스터"}, el("p", {}, el("span", {}, "나의 취향 포스터"), el("b", {className: "latin"}, `${found.size} / ${all.length}`)),
+// 수집 현황과 추천 목록 버튼. INDEX 번호는 처음부터 모두 보이고, 뽑은 취미는 색이 들어와 누르면 그 카드가 다시 열린다.
+function mine() {
+  const all = goods();
+  return el("section", {className: "mine", ariaLabel: "나의 취향 INDEX"}, el("p", {}, el("span", {}, "나의 취향 INDEX"), el("b", {className: "latin"}, `${found.size} / ${all.length}`)),
     el("div", {className: "tabs latin"}, ...all.map((x, i) => {
-      const got = found.has(x["번호"]), b = el("button", {type: "button", disabled: !got, ariaPressed: String(now === i + 1), ariaLabel: got ? `NO.${i + 1} ${x["이름"]} 포스터 보기` : `NO.${i + 1}, 아직 뽑지 않은 포스터`}, `NO.${i + 1}`);
+      const got = found.has(x["번호"]), b = el("button", {type: "button", disabled: !got, ariaLabel: got ? `NO.${i + 1} ${x["이름"]}, INDEX ${x["번호"]} 카드 보기` : `NO.${i + 1}, INDEX ${x["번호"]}, 아직 뽑지 않은 취미`}, el("span", {}, `NO.${i + 1}`), el("span", {}, x["번호"]));
       b.style.setProperty("--tab", TABS[i]);
-      b.onclick = () => { latest = x; below(); app.querySelectorAll(".tabs button")[i].focus({preventScroll: true}); };
+      b.onclick = () => openCard(x);
       return b;
-    })));
+    })), button("추천 목록 보기", async () => list(), "key go"));
 }
+const POSTERS = false;   // 취미별 포스터의 보기, 저장, 공유. 잠시 멈췄다. true로 바꾸면 다시 나온다
 // 포스터는 서버가 그린 그림이라 어느 기기에서나 같다. 취미의 번호와 이름, 추천 순위만 들어가고 적은 답변은 넣지 않는다.
 function poster(h) {
   const no = rank(h), path = `/poster/${h["번호"]}.jpg${no ? "?rank=" + no : ""}`, save_path = path + (no ? "&" : "?") + "save=1", name = `INDEX_HOBBY_${h["번호"]}.jpg`;
@@ -1136,11 +1137,11 @@ bill.onclick = e => { if (e.target === bill) bill.close(); };
 bill.onclose = () => { if (history.state?.order) history.back(); };
 addEventListener("popstate", () => { if (bill.open) bill.close(); });
 const trial = words => shop.test ? el("p", {className: "trial"}, words) : null;
-// 자판기와 추천 목록 아래에 이어 붙인다. 취향을 담으면 수집 현황이, 하나라도 뽑거나 열면 그 포스터가 나온다.
+// 자판기와 추천 목록 아래에 이어 붙인다. 포스터를 켜 두었을 때는 마지막으로 뽑거나 연 취미의 포스터가 먼저 나온다.
 function below() {
   const box = app.querySelector(".after"), h = latest;
   if (!box) return;
-  if (h || chosen) box.replaceChildren(...(chosen ? [mine(h)] : []), ...(h ? [poster(h)] : []), ...({preorder: () => [coming()], order: () => [magazine()]}[shop?.edition] || (() => []))());
+  if (h || chosen) box.replaceChildren(...(POSTERS && h ? [poster(h)] : []), ...({preorder: () => [coming()], order: () => [magazine()]}[shop?.edition] || (() => []))());
   else box.replaceChildren();
 }
 
