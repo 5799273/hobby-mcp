@@ -159,6 +159,9 @@ dt{color:var(--soft)}
 .row strong,.row b,.row .note{display:block}
 .row b{font-size:13px;color:var(--point)}
 .saves{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:420px;margin-top:14px}
+.saves.share{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));max-width:560px}
+.share .note{grid-column:1/-1;margin:0}
+.share .note input{display:block;width:100%;margin-top:8px;padding:10px;border:1px solid #8b857b;background:var(--paper)}
 .error{color:var(--point);font-weight:700;margin-top:18px}
 @media(min-width:960px){.home{grid-template-columns:1fr min(590px,53vw);gap:clamp(28px,4vw,56px);align-items:start}.home h1{font-size:min(118px,9.4vw)}.home .word{position:sticky;top:40px;padding-top:20px}
 .machine{max-width:none;padding:20px;grid-template-columns:1fr 150px;gap:20px}
@@ -859,13 +862,14 @@ const left_out = excluded => { const all = Object.entries(excluded || {}).sort((
 
 /* ---- 추천 목록 ---- */
 function list() {
+  const said = el("p", {className: "note", role: "status"});
   show(el("div", {className: "shelf"}, heading("이런 취미는 어떠세요?"), el("p", {className: "note"}, "마음에 드는 것을 누르면 카드가 열려요. 비용과 시간은 어림값이에요."),
     ...groups.map(g => el("section", {}, el("h3", {}, g["제목"]), ...g["추천"].map(h => {
       const b = el("button", {type: "button", className: "row"}, picture(h), el("span", {}, el("b", {className: "latin"}, `INDEX ${h["번호"]}`), el("strong", {}, h["이름"]), el("span", {className: "note"}, why(h)[0])));
       b.onclick = () => openCard(h);
       return b;
     }))),
-    el("div", {className: "saves", style: "grid-template-columns:1fr"}, keepResult())), el("div", {className: "after"}), el("div", {className: "shelf"},
+    el("div", {className: "saves share"}, keepResult(), button("친구에게 링크 공유하기 ↗", () => invite(said), "btn"), said)), el("div", {className: "after"}), el("div", {className: "shelf"},
     el("div", {className: "under", style: "justify-content:flex-start"}, button("자판기로 돌아가기", home, "link"))));
   below();
 }
