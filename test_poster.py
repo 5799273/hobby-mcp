@@ -3,7 +3,7 @@
 
 from itertools import combinations
 
-from mcp_client import taste
+from mcp_client import poster, taste
 from mcp_client.poster import SANS, SERIF, font, words
 from mcp_client.result import FULL, GAP, HIGH, NOTE, SIDE, STORY, WIDE, compose, lines_of
 from mcp_server.recommend import answered, pick_best, recommend_groups, traits
@@ -13,11 +13,21 @@ ALL, ROOM = list(taste.hobbies()), WIDE - 2 * SIDE
 
 def data():
     notes, rows = taste.notes(), taste.titles().values()
-    assert list(notes) == ALL == list(words()) == list(taste.tries()) and len(ALL) == len(set(notes.values())) == 98 and "035" not in ALL
+    assert list(notes) == ALL == list(words()) == list(taste.tries()) and len(ALL) == len(set(notes.values())) == 98 and "099" not in ALL
     assert all(35 <= len(n) <= 55 for n in notes.values()), [n for n in notes.values() if not 35 <= len(n) <= 55]
     assert len(rows) == 24 and len({r["타이틀"] for r in rows}) == 24
     known = {t for h in taste.hobbies().values() for t in traits(h)}
     assert taste.LIKED.keys() <= known and all(r["필수"] <= r["응답"] <= known | {"새로운것"} for r in rows)
+
+
+def numbers():
+    """글자 그림에 미리 그려 둔 번호가 표의 번호와 같은지 본다. 번호를 바꾸고 make_type.py를 실행하지 않으면 여기서 걸린다."""
+    seen = {}
+    for n, number in enumerate(ALL):
+        x, y, _, below = poster.tags(n)[1]
+        for left, right, digit in ((254, 291, number[1]), (291, 330, number[2])):  # 십의 자리, 일의 자리
+            seen.setdefault((left, digit), set()).add(poster.types().crop((x + left, y, x + right, below)).tobytes())
+    assert len(seen) == 20 and all(len(s) == 1 for s in seen.values()) and len(set.union(*seen.values())) == 20, "make_type.py를 다시 실행해 주세요."
 
 
 def sentences():
@@ -119,6 +129,7 @@ def ordering():
 
 if __name__ == "__main__":
     data()
+    numbers()
     choosing()
     ordering()
     print("문장", sentences(), "개 확인")

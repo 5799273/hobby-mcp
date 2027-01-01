@@ -1,4 +1,4 @@
-"""포스터의 영문 글자 그림(poster_type.png)을 다시 만든다. mcp_server/poster_words.csv의 영문을 고쳤을 때만 실행한다.
+"""포스터의 영문 글자 그림(poster_type.png)을 다시 만든다. mcp_server/poster_words.csv의 영문이나 번호를 고쳤을 때만 실행한다.
 
 첫 화면과 같은 글꼴(Arial Bold, Monotype Corsiva)은 서버에 없고 파일을 나눠 줄 수도 없다.
 그래서 두 글꼴이 있는 Windows에서 완성된 글자를 그림으로 만들어 둔다. 실행: python mcp_client/make_type.py

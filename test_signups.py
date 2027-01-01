@@ -52,7 +52,7 @@ async def pages(client):
     assert ranked.content == kept.content != shown.content and "INDEX_HOBBY_086.jpg" in kept.headers["content-disposition"]
     for odd in ("0", "7", "-1", "4.0", "x", ""):  # 순위가 아니면 탭 없는 포스터
         assert (await client.get(f"/poster/086.jpg?rank={odd}")).content == shown.content, odd
-    for wrong in ("/poster/035.jpg", "/poster/..%2fapp.jpg", "/order.js", "/admin.html", "/people"):
+    for wrong in ("/poster/099.jpg", "/poster/..%2fapp.jpg", "/order.js", "/admin.html", "/people"):
         assert (await client.get(wrong)).status_code == 404, wrong
 
 

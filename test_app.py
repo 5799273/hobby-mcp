@@ -64,7 +64,7 @@ async def main():
         for body in (made["poster"], {"items": [{"번호": "036", "묶음": "예전 화면", "이유": "가"}]}, {"items": [{"번호": f"{n + 36:03}"} for n in range(12)], "타이틀": "없음", "근거": "답|<b>"}):
             sheet = await web.post("/result.jpg", json={"me": None, "body": body})
             assert sheet.status_code == 200 and Image.open(io.BytesIO(sheet.content)).size == (3508, 2480) and sheet.headers["cache-control"] == "no-store"
-        for bad in ({"items": []}, {"items": [{"번호": "035"}]}, {"items": [{"번호": "../x"}]}, {"items": [{"번호": "036"}] * 2}, {}, None):
+        for bad in ({"items": []}, {"items": [{"번호": "099"}]}, {"items": [{"번호": "../x"}]}, {"items": [{"번호": "036"}] * 2}, {}, None):
             assert (await web.post("/result.jpg", json={"me": None, "body": bad})).status_code in (400, 405), bad
         await a.api("/api/forget", {})
         assert (await a.api("/api/collection"))["mine"]["해보고_싶은_취미"] == ["도예"]  # 답변만 지우면 목록은 남는다
